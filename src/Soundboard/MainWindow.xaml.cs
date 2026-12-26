@@ -18,6 +18,7 @@ public partial class MainWindow : Window
     readonly AudioImport import;
     readonly AppConfig config;
     readonly Player player = new(Devices.Open);
+    readonly GroupVoice voice = new(Devices.Open);
     readonly Dictionary<Guid, Button> pads = [];
     Hotkeys? hotkeys; // ha bisogno della finestra: nasce in OnSourceInitialized
     IReadOnlyList<Hotkey> refused = [];
@@ -50,6 +51,7 @@ public partial class MainWindow : Window
         {
             hotkeys.Dispose();
             player.Dispose();
+            voice.Dispose();
         };
         Refresh();
     }
@@ -157,10 +159,13 @@ public partial class MainWindow : Window
         Changed();
     }
 
+    /// Con il tasto rapido, quindi di solito senza vedere la finestra: il nome si sente in cuffia.
     void NextGroup()
     {
         Library.NextGroup(config);
         Changed();
+        voice.Volume = player.MyVolume;
+        voice.Say(config.Active.Name);
     }
 
     void NewGroup_Click(object sender, RoutedEventArgs e)
@@ -252,7 +257,7 @@ public partial class MainWindow : Window
     void ShowWarnings()
     {
         var devices = Devices.List();
-        player.HeadphonesId = config.HeadphonesId ?? Devices.GuessHeadphones(devices);
+        voice.HeadphonesId = player.HeadphonesId = config.HeadphonesId ?? Devices.GuessHeadphones(devices);
         player.CableId = config.CableId ?? Devices.GuessCable(devices);
 
         var lines = new List<string>();

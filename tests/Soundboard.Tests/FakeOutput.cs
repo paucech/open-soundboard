@@ -23,6 +23,17 @@ sealed class FakeOutput : IWavePlayer
         PlaybackStopped?.Invoke(this, new StoppedEventArgs(error));
     }
 
+    /// Tutto quello che andrebbe alla scheda audio.
+    public float[] ReadAll()
+    {
+        var samples = new List<float>();
+        var bytes = new byte[4800 * 4];
+        int read;
+        while ((read = Source!.Read(bytes.AsSpan())) > 0)
+            for (var i = 0; i < read; i += 4) samples.Add(BitConverter.ToSingle(bytes, i));
+        return [.. samples];
+    }
+
     /// Legge un pezzo di quello che andrebbe alla scheda audio e ne restituisce il picco.
     public float ReadPeak()
     {
