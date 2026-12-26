@@ -101,6 +101,23 @@ public partial class MainWindow : Window
         Warn(failed.Count == 0 ? null : $"Non riesco ad aprire {string.Join(", ", failed)}. Servono file MP3, WAV, M4A o MP4 con dell'audio.");
     }
 
+    void EditSound(SoundGroup group, SoundItem item) => OpenDialog(new EditSoundWindow(config, group, item));
+
+    void MoveSound(SoundItem item, SoundGroup from, SoundGroup to)
+    {
+        Library.MoveSound(config, item, from, to);
+        Changed();
+    }
+
+    void DeleteSound(SoundGroup group, SoundItem item)
+    {
+        if (!Confirm($"Eliminare «{item.Name}»?")) return;
+        if (player.PlayingId == item.Id) player.Stop();
+        group.Sounds.Remove(item);
+        Changed();
+        import.Delete(item);
+    }
+
     void Window_DragOver(object sender, DragEventArgs e)
     {
         // Sempre una copia: con "sposta" Esplora file toglierebbe l'originale.
@@ -174,7 +191,7 @@ public partial class MainWindow : Window
     bool Confirm(string question) => MessageBox.Show(this, question + "\n\nI tuoi file originali non vengono toccati.", "Soundboard",
         MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
 
-    // --- Volumi
+    // --- Volumi e dispositivi
 
     void Volume_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
@@ -187,6 +204,12 @@ public partial class MainWindow : Window
         config.MyVolume = player.MyVolume;
         config.FriendsVolume = player.FriendsVolume;
         store.Save(config);
+    }
+
+    void Devices_Click(object sender, RoutedEventArgs e)
+    {
+        OpenDialog(new DevicesWindow(config, player.HeadphonesId, player.CableId));
+        ShowWarnings();
     }
 
     // --- Avvisi
@@ -230,6 +253,16 @@ public partial class MainWindow : Window
 
     // --- Schermo e tasti
 
+    /// Finché la finestra è aperta i tasti globali tacciono: scegliendo Alt+1 non deve partire un suono.
+    void OpenDialog(Window dialog)
+    {
+        player.Stop();
+        hotkeys!.Replace([]);
+        dialog.Owner = this;
+        if (dialog.ShowDialog() == true) Changed();
+        else Refresh();
+    }
+
     /// Dopo ogni modifica.
     void Changed()
     {
@@ -259,11 +292,16 @@ public partial class MainWindow : Window
                 Style = (Style)FindResource("GroupTab"),
                 Content = group.Name,
                 IsChecked = index == config.ActiveGroup,
-                ContextMenu = Menu(
-                    ("Rinomina…", true, () => RenameGroup(group)),
-                    ("Sposta a sinistra", index > 0, () => MoveGroup(index, -1)),
-                    ("Sposta a destra", index < config.Groups.Count - 1, () => MoveGroup(index, +1)),
-                    ("Elimina…", config.Groups.Count > 1, () => DeleteGroup(index))),
+                ContextMenu = new ContextMenu
+                {
+                    Items =
+                    {
+                        Entry("Rinomina…", () => RenameGroup(group)),
+                        Entry("Sposta a sinistra", () => MoveGroup(index, -1), index > 0),
+                        Entry("Sposta a destra", () => MoveGroup(index, +1), index < config.Groups.Count - 1),
+                        Entry("Elimina…", () => DeleteGroup(index), config.Groups.Count > 1),
+                    },
+                },
             };
             tab.Click += (_, _) => OpenGroup(index);
             GroupsPanel.Children.Add(tab);
@@ -283,16 +321,30 @@ public partial class MainWindow : Window
 
     void ShowSounds()
     {
+        var group = config.Active;
         SoundsPanel.Children.Clear();
         pads.Clear();
-        foreach (var item in config.Active.Sounds)
+        foreach (var item in group.Sounds)
         {
+            var move = new MenuItem { Header = "Sposta in", IsEnabled = config.Groups.Count > 1 };
+            foreach (var other in config.Groups.Where(g => g != group))
+                move.Items.Add(Entry(other.Name, () => MoveSound(item, group, other)));
+
             var isRefused = item.Hotkey is { } key && refused.Contains(key);
             var pad = new Button
             {
                 Style = (Style)FindResource("Pad"),
-                Background = (Brush)new BrushConverter().ConvertFromString(item.Color)!,
+                Background = Palette.Brush(item.Color),
                 Content = new PadView(item.Emoji, item.Name, item.Hotkey + (isRefused ? " già usato" : ""), isRefused),
+                ContextMenu = new ContextMenu
+                {
+                    Items =
+                    {
+                        Entry("Modifica…", () => EditSound(group, item)),
+                        move,
+                        Entry("Elimina…", () => DeleteSound(group, item)),
+                    },
+                },
             };
             AutomationProperties.SetName(pad, $"{item.Name} {item.Hotkey}");
             pad.Click += (_, _) => Play(item);
@@ -316,15 +368,10 @@ public partial class MainWindow : Window
         }
     }
 
-    static ContextMenu Menu(params (string Text, bool Enabled, Action Run)[] entries)
+    static MenuItem Entry(string text, Action run, bool enabled = true)
     {
-        var menu = new ContextMenu();
-        foreach (var (text, enabled, run) in entries)
-        {
-            var entry = new MenuItem { Header = text, IsEnabled = enabled };
-            entry.Click += (_, _) => run();
-            menu.Items.Add(entry);
-        }
-        return menu;
+        var entry = new MenuItem { Header = text.Replace("_", "__"), IsEnabled = enabled }; // un "_" solo sarebbe una scorciatoia
+        entry.Click += (_, _) => run();
+        return entry;
     }
 }

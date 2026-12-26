@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using System.Windows.Input;
+using System.Windows.Media;
 
 namespace Soundboard;
 
@@ -11,6 +12,8 @@ public static class Palette
         ("Corallo", "#FF7A6B"), ("Giallo", "#FFD447"), ("Acqua", "#4FD1C5"), ("Viola", "#B79CFF"),
         ("Arancio", "#FFA24C"), ("Verde", "#7BD66F"), ("Azzurro", "#6DB3FF"), ("Rosa", "#FF8FC7"),
     ];
+
+    public static Brush Brush(string color) => (Brush)new BrushConverter().ConvertFromString(color)!;
 }
 
 public class SoundItem

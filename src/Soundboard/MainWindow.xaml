@@ -20,23 +20,25 @@
             <WrapPanel x:Name="GroupsPanel" />
         </DockPanel>
 
-        <Grid DockPanel.Dock="Bottom" Margin="24,8,24,18">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition MaxWidth="260" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition MaxWidth="260" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Text="Io" VerticalAlignment="Center" Margin="0,0,12,0" />
-            <Slider x:Name="MySlider" Grid.Column="1" Maximum="1" LargeChange="0.1" SmallChange="0.02" IsMoveToPointEnabled="True"
-                    VerticalAlignment="Center" AutomationProperties.Name="Volume per me"
-                    ValueChanged="Volume_Changed" PreviewMouseLeftButtonUp="Volume_Released" KeyUp="Volume_Released" />
-            <TextBlock Text="Amici" Grid.Column="2" VerticalAlignment="Center" Margin="28,0,12,0" />
-            <Slider x:Name="FriendsSlider" Grid.Column="3" Maximum="1" LargeChange="0.1" SmallChange="0.02" IsMoveToPointEnabled="True"
-                    VerticalAlignment="Center" AutomationProperties.Name="Volume per gli amici"
-                    ValueChanged="Volume_Changed" PreviewMouseLeftButtonUp="Volume_Released" KeyUp="Volume_Released" />
-        </Grid>
+        <DockPanel DockPanel.Dock="Bottom" Margin="24,8,24,18">
+            <Button DockPanel.Dock="Right" Content="Dispositivi" Margin="28,0,0,0" Click="Devices_Click" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition MaxWidth="260" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition MaxWidth="260" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Io" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <Slider x:Name="MySlider" Grid.Column="1" Maximum="1" LargeChange="0.1" SmallChange="0.02" IsMoveToPointEnabled="True"
+                        VerticalAlignment="Center" AutomationProperties.Name="Volume per me"
+                        ValueChanged="Volume_Changed" PreviewMouseLeftButtonUp="Volume_Released" KeyUp="Volume_Released" />
+                <TextBlock Text="Amici" Grid.Column="2" VerticalAlignment="Center" Margin="28,0,12,0" />
+                <Slider x:Name="FriendsSlider" Grid.Column="3" Maximum="1" LargeChange="0.1" SmallChange="0.02" IsMoveToPointEnabled="True"
+                        VerticalAlignment="Center" AutomationProperties.Name="Volume per gli amici"
+                        ValueChanged="Volume_Changed" PreviewMouseLeftButtonUp="Volume_Released" KeyUp="Volume_Released" />
+            </Grid>
+        </DockPanel>
 
         <Border Background="{StaticResource Well}" CornerRadius="18" Margin="16,8">
             <ScrollViewer VerticalScrollBarVisibility="Auto">

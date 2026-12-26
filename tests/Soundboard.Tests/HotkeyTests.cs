@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -90,6 +91,33 @@ public class HotkeysTests
         other.Dispose();
         Assert.Empty(hotkeys.Replace([(First, () => { }), (Second, () => { })]));
     });
+
+    [Theory]
+    [InlineData(Key.D2, ModifierKeys.Alt, "Alt+2")]
+    [InlineData(Key.F9, ModifierKeys.None, "F9")]
+    [InlineData(Key.D2, ModifierKeys.None, "Alt+1")] // da solo serve per scrivere: resta quello di prima
+    [InlineData(Key.Tab, ModifierKeys.None, "Alt+1")] // deve continuare a passare al campo dopo
+    public void Il_campo_prende_la_combinazione_premuta(Key key, ModifierKeys modifiers, string expected) => OnUiThread(() =>
+    {
+        using var window = NewWindow();
+        var box = new HotkeyBox { Hotkey = new Hotkey(ModifierKeys.Alt, Key.D1) };
+        window.RootVisual = box;
+
+        var e = new KeyEventArgs(new FakeKeyboard(modifiers), window, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+        // Con Alt premuto WPF riporta Key.System e tiene da parte il tasto vero.
+        if (modifiers == ModifierKeys.Alt)
+            typeof(KeyEventArgs).GetMethod("MarkSystem", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(e, null);
+        box.RaiseEvent(e);
+
+        Assert.Equal(expected, box.Text);
+        Assert.Equal(expected != "Alt+1", e.Handled);
+    });
+
+    sealed class FakeKeyboard(ModifierKeys modifiers) : KeyboardDevice(InputManager.Current)
+    {
+        protected override KeyStates GetKeyStatesFromSystem(Key key) =>
+            key == Key.LeftAlt && modifiers == ModifierKeys.Alt ? KeyStates.Down : KeyStates.None;
+    }
 
     static HwndSource NewWindow() => new(new HwndSourceParameters("prova") { WindowStyle = 0 });
 
