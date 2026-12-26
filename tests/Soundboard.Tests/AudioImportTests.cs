@@ -215,6 +215,14 @@ public sealed class AudioImportTests : IDisposable
     }
 
     [Fact]
+    public void Chiudendo_il_taglio_la_lettura_si_interrompe()
+    {
+        var path = WriteWav("x.wav", Tone(1));
+        Assert.All(AudioImport.Peaks(path, 10, new CancellationToken(canceled: true)), p => Assert.Equal(0f, p));
+        File.Delete(path); // e il file è di nuovo libero
+    }
+
+    [Fact]
     public void Legge_anche_l_audio_compresso()
     {
         // Un M4A vero, scritto con il codificatore di Windows.

@@ -62,6 +62,8 @@ public class AudioImport(string folder)
     {
         if (end <= start) throw new ArgumentException("Il pezzo scelto è vuoto.");
 
+        // shortcut: il file si legge due volte, per misurare e per scrivere (1,5 s verso la fine di una canzone).
+        // Se pesa, misurare mentre si scrive un file intermedio.
         float gain;
         using (var reader = new AudioFileReader(source)) gain = Gain(Cut(reader, start, end));
 
@@ -107,7 +109,7 @@ public class AudioImport(string folder)
     }
 
     /// Il picco di ogni fetta del file, da 0 a 1, per disegnare la forma d'onda.
-    public static float[] Peaks(string path, int buckets)
+    public static float[] Peaks(string path, int buckets, CancellationToken cancel = default)
     {
         using var reader = new AudioFileReader(path);
         var total = Math.Max(1, reader.Length / sizeof(float));
@@ -115,7 +117,7 @@ public class AudioImport(string folder)
         var buffer = new float[SampleRate];
         long position = 0;
         int read;
-        while ((read = reader.Read(buffer.AsSpan())) > 0)
+        while (!cancel.IsCancellationRequested && (read = reader.Read(buffer.AsSpan())) > 0)
             foreach (var sample in buffer.AsSpan(0, read))
             {
                 var bucket = (int)Math.Min(buckets - 1, position++ * buckets / total);

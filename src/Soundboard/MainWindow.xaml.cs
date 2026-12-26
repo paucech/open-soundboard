@@ -80,7 +80,6 @@ public partial class MainWindow : Window
                 {
                     if (!AudioImport.IsSupported(file)) throw new NotSupportedException();
                     item = await Task.Run(() => import.Add(file));
-                    if (item.EndSeconds > AudioImport.LongSoundSeconds) await Task.Run(() => import.Render(item));
                 }
                 catch (Exception)
                 {
@@ -88,6 +87,11 @@ public partial class MainWindow : Window
                     continue;
                 }
                 item.Color = Palette.Colors[group.Sounds.Count % Palette.Colors.Length].Value;
+                if (item.EndSeconds > AudioImport.LongSoundSeconds && !Trim(item))
+                {
+                    import.Delete(item);
+                    continue;
+                }
                 item.Hotkey = Library.FirstFreeHotkey(config, group);
                 group.Sounds.Add(item);
                 Changed();
@@ -102,6 +106,14 @@ public partial class MainWindow : Window
     }
 
     void EditSound(SoundGroup group, SoundItem item) => OpenDialog(new EditSoundWindow(config, group, item));
+
+    void TrimSound(SoundItem item)
+    {
+        if (File.Exists(import.OriginalPath(item))) Trim(item);
+        else Warn($"Manca il file originale di «{item.Name}»: per tagliarlo eliminalo e aggiungilo di nuovo.");
+    }
+
+    bool Trim(SoundItem item) => OpenDialog(new TrimWindow(import, item, player.HeadphonesId, player.MyVolume));
 
     void MoveSound(SoundItem item, SoundGroup from, SoundGroup to)
     {
@@ -254,13 +266,15 @@ public partial class MainWindow : Window
     // --- Schermo e tasti
 
     /// Finché la finestra è aperta i tasti globali tacciono: scegliendo Alt+1 non deve partire un suono.
-    void OpenDialog(Window dialog)
+    bool OpenDialog(Window dialog)
     {
         player.Stop();
         hotkeys!.Replace([]);
         dialog.Owner = this;
-        if (dialog.ShowDialog() == true) Changed();
+        var saved = dialog.ShowDialog() == true;
+        if (saved) Changed();
         else Refresh();
+        return saved;
     }
 
     /// Dopo ogni modifica.
@@ -341,6 +355,7 @@ public partial class MainWindow : Window
                     Items =
                     {
                         Entry("Modifica…", () => EditSound(group, item)),
+                        Entry("Taglia…", () => TrimSound(item)),
                         move,
                         Entry("Elimina…", () => DeleteSound(group, item)),
                     },
