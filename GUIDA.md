@@ -59,6 +59,8 @@ Apri prima Soundboard, poi il gioco.
 | Guardi l'arma mentre lo premi | **Non** cambia |
 | Tieni premuto `Alt+1` | Il suono parte una volta sola |
 
+Se con `Alt+1` cambia l'arma, prova `Alt+F1`: è il tasto di riserva.
+
 ## Per tornare indietro
 
 1. Su Discord rimetti **Microphone (TONOR TC30 Audio Device)** come dispositivo di input.
