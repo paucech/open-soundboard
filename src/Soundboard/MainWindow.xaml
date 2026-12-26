@@ -1,12 +1,47 @@
 <Window x:Class="Soundboard.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Soundboard - prova" Width="480" SizeToContent="Height" ResizeMode="CanMinimize"
-        Background="#1E1F22" Foreground="#F2F3F5" FontSize="15">
-    <StackPanel Margin="24">
-        <TextBlock x:Name="DevicesText" TextWrapping="Wrap" LineHeight="24" />
-        <Button x:Name="TestButton" Content="Prova" Click="Test_Click" Margin="0,20,0,16" Padding="0,14"
-                FontSize="18" FontWeight="SemiBold" Background="#5865F2" Foreground="White" BorderThickness="0" />
-        <TextBlock x:Name="StatusText" TextWrapping="Wrap" MinHeight="44" Foreground="#FFC857" />
-    </StackPanel>
+        Title="Soundboard" Width="900" Height="620" MinWidth="560" MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Case}" Foreground="{StaticResource Text}" FontFamily="{StaticResource Face}" FontSize="15"
+        AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop" Activated="Window_Activated">
+    <DockPanel>
+        <Border x:Name="WarningBar" DockPanel.Dock="Top" Visibility="Collapsed" Background="{StaticResource Alert}" Padding="20,10">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Chiudi" Click="CloseWarning_Click" Foreground="{StaticResource Ink}"
+                        Background="Transparent" BorderBrush="{StaticResource Ink}" VerticalAlignment="Top" Margin="16,0,0,0" />
+                <TextBlock x:Name="WarningText" Foreground="{StaticResource Ink}" TextWrapping="Wrap" VerticalAlignment="Center"
+                           AutomationProperties.LiveSetting="Assertive" />
+            </DockPanel>
+        </Border>
+
+        <DockPanel DockPanel.Dock="Top" Margin="20,16,24,4">
+            <TextBlock x:Name="NextGroupText" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,4" />
+            <WrapPanel x:Name="GroupsPanel" />
+        </DockPanel>
+
+        <Grid DockPanel.Dock="Bottom" Margin="24,8,24,18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition MaxWidth="260" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition MaxWidth="260" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Io" VerticalAlignment="Center" Margin="0,0,12,0" />
+            <Slider x:Name="MySlider" Grid.Column="1" Maximum="1" LargeChange="0.1" SmallChange="0.02" IsMoveToPointEnabled="True"
+                    VerticalAlignment="Center" AutomationProperties.Name="Volume per me"
+                    ValueChanged="Volume_Changed" PreviewMouseLeftButtonUp="Volume_Released" KeyUp="Volume_Released" />
+            <TextBlock Text="Amici" Grid.Column="2" VerticalAlignment="Center" Margin="28,0,12,0" />
+            <Slider x:Name="FriendsSlider" Grid.Column="3" Maximum="1" LargeChange="0.1" SmallChange="0.02" IsMoveToPointEnabled="True"
+                    VerticalAlignment="Center" AutomationProperties.Name="Volume per gli amici"
+                    ValueChanged="Volume_Changed" PreviewMouseLeftButtonUp="Volume_Released" KeyUp="Volume_Released" />
+        </Grid>
+
+        <Border Background="{StaticResource Well}" CornerRadius="18" Margin="16,8">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <WrapPanel x:Name="SoundsPanel" Margin="10" />
+            </ScrollViewer>
+        </Border>
+    </DockPanel>
 </Window>

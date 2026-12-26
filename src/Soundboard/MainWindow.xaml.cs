@@ -1,60 +1,330 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
-using NAudio.Wave;
-using NAudio.Wave.SampleProviders;
+using System.Windows.Media;
+using Microsoft.Win32;
 
 namespace Soundboard;
 
-/// Finestra provvisoria per le prove su Discord e in Valorant: verrà sostituita da quella vera.
+/// Quello che si legge su un pad.
+public record PadView(string? Emoji, string Name, string Key, bool KeyRefused);
+
 public partial class MainWindow : Window
 {
-    static readonly Guid TestSound = Guid.NewGuid();
-
+    readonly ConfigStore store;
+    readonly AudioImport import;
+    readonly AppConfig config;
     readonly Player player = new(Devices.Open);
-    readonly string testWav = Path.Combine(Path.GetTempPath(), "soundboard-prova.wav");
+    readonly Dictionary<Guid, Button> pads = [];
+    Hotkeys? hotkeys; // ha bisogno della finestra: nasce in OnSourceInitialized
+    IReadOnlyList<Hotkey> refused = [];
+    string? notice;
 
-    public MainWindow()
+    public MainWindow(string folder)
     {
         InitializeComponent();
-        WaveFileWriter.CreateWaveFile16(testWav,
-            new ConcatenatingSampleProvider([Note(523), Note(659), Note(784), Note(1047)]));
+        Application.Current.DispatcherUnhandledException += (_, e) =>
+        {
+            Warn($"Qualcosa non ha funzionato: {e.Exception.Message}");
+            e.Handled = true;
+        };
 
-        var devices = Devices.List();
-        player.HeadphonesId = Devices.GuessHeadphones(devices);
-        player.CableId = Devices.GuessCable(devices);
-        string NameOf(string? id) => devices.FirstOrDefault(d => d.Id == id)?.Name ?? "non trovato";
-        DevicesText.Text = $"Tu senti da: {NameOf(player.HeadphonesId)}\nGli amici da: {NameOf(player.CableId)}\n" +
-            "Tasto rapido: Alt+1 (di riserva Alt+F1)";
-
-        player.PlayingChanged += () => TestButton.Content = player.PlayingId is null ? "Prova" : "Ferma";
-        player.OutputFailed += (output, message) => StatusText.Text = output == Output.Friends
-            ? $"Gli amici non sentono i suoni ({message}). VB-Cable è installato?"
-            : $"Non riesco a usare le cuffie ({message}).";
-        Closed += (_, _) => player.Dispose();
+        store = new ConfigStore(folder);
+        import = new AudioImport(folder);
+        (config, var setAside) = store.Load();
+        MySlider.Value = player.MyVolume = config.MyVolume;
+        FriendsSlider.Value = player.FriendsVolume = config.FriendsVolume;
+        player.PlayingChanged += ShowPlaying;
+        player.OutputFailed += OutputFailed;
+        Warn(setAside is null ? null : $"Le impostazioni erano rovinate e sono ripartite da zero. Il vecchio file è {setAside}");
     }
 
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        var hotkeys = new Hotkeys(new WindowInteropHelper(this).Handle);
-        // Alt+F1 è da provare se in Valorant Alt+1 cambia anche arma.
-        var refused = hotkeys.Replace(
-            [(new(ModifierKeys.Alt, Key.D1), PlayTest), (new(ModifierKeys.Alt, Key.F1), PlayTest)]);
-        if (refused.Count > 0) StatusText.Text = $"Già usato da un altro programma: {string.Join(", ", refused)}";
-        Closing += (_, _) => hotkeys.Dispose();
+        hotkeys = new Hotkeys(new WindowInteropHelper(this).Handle);
+        Closing += (_, _) =>
+        {
+            hotkeys.Dispose();
+            player.Dispose();
+        };
+        Refresh();
     }
 
-    static ISampleProvider Note(double frequency) =>
-        new SignalGenerator(48000, 2) { Type = SignalGeneratorType.Triangle, Gain = 0.3, Frequency = frequency }
-            .Take(TimeSpan.FromSeconds(0.3));
+    // --- Suoni
 
-    void Test_Click(object sender, RoutedEventArgs e) => PlayTest();
-
-    void PlayTest()
+    void Play(SoundItem item)
     {
-        StatusText.Text = "";
-        player.Toggle(TestSound, testWav);
+        if (notice is not null) Warn(null);
+        var path = import.ReadyPath(item);
+        if (File.Exists(path)) player.Toggle(item.Id, path);
+        else Warn($"Manca il file di «{item.Name}»: eliminalo e aggiungilo di nuovo.");
+    }
+
+    async Task AddFiles(IEnumerable<string> files)
+    {
+        var group = config.Active;
+        var failed = new List<string>();
+        IsEnabled = false;
+        try
+        {
+            foreach (var file in files)
+            {
+                var name = Path.GetFileName(file);
+                Title = $"Soundboard - aggiungo {name}…";
+                SoundItem item;
+                try
+                {
+                    if (!AudioImport.IsSupported(file)) throw new NotSupportedException();
+                    item = await Task.Run(() => import.Add(file));
+                    if (item.EndSeconds > AudioImport.LongSoundSeconds) await Task.Run(() => import.Render(item));
+                }
+                catch (Exception)
+                {
+                    failed.Add(name);
+                    continue;
+                }
+                item.Color = Palette.Colors[group.Sounds.Count % Palette.Colors.Length].Value;
+                item.Hotkey = Library.FirstFreeHotkey(config, group);
+                group.Sounds.Add(item);
+                Changed();
+            }
+        }
+        finally
+        {
+            IsEnabled = true;
+            Title = "Soundboard";
+        }
+        Warn(failed.Count == 0 ? null : $"Non riesco ad aprire {string.Join(", ", failed)}. Servono file MP3, WAV, M4A o MP4 con dell'audio.");
+    }
+
+    void Window_DragOver(object sender, DragEventArgs e)
+    {
+        // Sempre una copia: con "sposta" Esplora file toglierebbe l'originale.
+        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    async void Window_Drop(object sender, DragEventArgs e)
+    {
+        Window_DragOver(sender, e);
+        if (e.Data.GetData(DataFormats.FileDrop) is string[] files) await AddFiles(files);
+    }
+
+    async void ChooseFiles_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog { Multiselect = true, Filter = "Audio e video|*.mp3;*.wav;*.m4a;*.mp4" };
+        if (dialog.ShowDialog(this) == true) await AddFiles(dialog.FileNames);
+    }
+
+    // --- Gruppi
+
+    void OpenGroup(int index)
+    {
+        config.ActiveGroup = index;
+        Changed();
+    }
+
+    void NextGroup()
+    {
+        Library.NextGroup(config);
+        Changed();
+    }
+
+    void NewGroup_Click(object sender, RoutedEventArgs e)
+    {
+        if (NameWindow.Ask(this, "Nuovo gruppo") is not { } name) return;
+        config.Groups.Add(new SoundGroup { Name = name });
+        OpenGroup(config.Groups.Count - 1);
+    }
+
+    void RenameGroup(SoundGroup group)
+    {
+        if (NameWindow.Ask(this, "Rinomina gruppo", group.Name) is not { } name) return;
+        group.Name = name;
+        Changed();
+    }
+
+    void MoveGroup(int index, int delta)
+    {
+        Library.MoveGroup(config, index, delta);
+        Changed();
+    }
+
+    void DeleteGroup(int index)
+    {
+        var group = config.Groups[index];
+        var content = group.Sounds.Count switch
+        {
+            0 => "È vuoto.",
+            1 => "Perderai il suono che contiene.",
+            var count => $"Perderai i {count} suoni che contiene.",
+        };
+        if (!Confirm($"Eliminare il gruppo «{group.Name}»? {content}")) return;
+
+        player.Stop();
+        Library.DeleteGroup(config, index);
+        Changed();
+        group.Sounds.ForEach(import.Delete);
+    }
+
+    bool Confirm(string question) => MessageBox.Show(this, question + "\n\nI tuoi file originali non vengono toccati.", "Soundboard",
+        MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+
+    // --- Volumi
+
+    void Volume_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        player.MyVolume = (float)MySlider.Value;
+        player.FriendsVolume = (float)FriendsSlider.Value;
+    }
+
+    void Volume_Released(object sender, RoutedEventArgs e)
+    {
+        config.MyVolume = player.MyVolume;
+        config.FriendsVolume = player.FriendsVolume;
+        store.Save(config);
+    }
+
+    // --- Avvisi
+
+    void Window_Activated(object sender, EventArgs e) => ShowWarnings();
+
+    void CloseWarning_Click(object sender, RoutedEventArgs e)
+    {
+        notice = null;
+        WarningBar.Visibility = Visibility.Collapsed;
+    }
+
+    void Warn(string? message)
+    {
+        notice = message;
+        ShowWarnings();
+    }
+
+    void OutputFailed(Output output, string message)
+    {
+        var id = output == Output.Friends ? player.CableId : player.HeadphonesId;
+        var missing = !Devices.List().Any(d => d.Id == id); // in questo caso l'avviso sul dispositivo basta
+        Warn(missing ? null : output == Output.Friends
+            ? $"Gli amici non hanno sentito il suono: {message}"
+            : $"Non riesco a usare le cuffie: {message}");
+    }
+
+    void ShowWarnings()
+    {
+        var devices = Devices.List();
+        player.HeadphonesId = config.HeadphonesId ?? Devices.GuessHeadphones(devices);
+        player.CableId = config.CableId ?? Devices.GuessCable(devices);
+
+        var lines = new List<string>();
+        if (!devices.Any(d => d.Id == player.HeadphonesId)) lines.Add("Cuffie non trovate: scegline altre da Dispositivi.");
+        if (!devices.Any(d => d.Id == player.CableId)) lines.Add("Gli amici non sentono i suoni: VB-Cable non trovato.");
+        if (notice is not null) lines.Add(notice);
+        WarningText.Text = string.Join("\n", lines);
+        WarningBar.Visibility = lines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // --- Schermo e tasti
+
+    /// Dopo ogni modifica.
+    void Changed()
+    {
+        Refresh();
+        store.Save(config);
+    }
+
+    void Refresh()
+    {
+        refused = hotkeys!.Replace(config.Active.Sounds
+            .Where(s => s.Hotkey is not null)
+            .Select(s => (s.Hotkey!.Value, (Action)(() => Play(s))))
+            .Append((config.NextGroupHotkey, NextGroup)));
+        ShowGroups();
+        ShowSounds();
+    }
+
+    void ShowGroups()
+    {
+        var hadFocus = GroupsPanel.IsKeyboardFocusWithin;
+        GroupsPanel.Children.Clear();
+        for (var i = 0; i < config.Groups.Count; i++)
+        {
+            var (index, group) = (i, config.Groups[i]);
+            var tab = new RadioButton
+            {
+                Style = (Style)FindResource("GroupTab"),
+                Content = group.Name,
+                IsChecked = index == config.ActiveGroup,
+                ContextMenu = Menu(
+                    ("Rinomina…", true, () => RenameGroup(group)),
+                    ("Sposta a sinistra", index > 0, () => MoveGroup(index, -1)),
+                    ("Sposta a destra", index < config.Groups.Count - 1, () => MoveGroup(index, +1)),
+                    ("Elimina…", config.Groups.Count > 1, () => DeleteGroup(index))),
+            };
+            tab.Click += (_, _) => OpenGroup(index);
+            GroupsPanel.Children.Add(tab);
+            if (hadFocus && index == config.ActiveGroup) tab.Focus();
+        }
+
+        var add = new Button { Style = (Style)FindResource("GroupTab"), Content = "+ gruppo" };
+        add.Click += NewGroup_Click;
+        GroupsPanel.Children.Add(add);
+
+        var nextRefused = refused.Contains(config.NextGroupHotkey);
+        NextGroupText.Text = nextRefused
+            ? $"{config.NextGroupHotkey}: tasto già usato da un altro programma"
+            : $"{config.NextGroupHotkey} passa al gruppo dopo";
+        NextGroupText.Foreground = (Brush)FindResource(nextRefused ? "Wrong" : "Quiet");
+    }
+
+    void ShowSounds()
+    {
+        SoundsPanel.Children.Clear();
+        pads.Clear();
+        foreach (var item in config.Active.Sounds)
+        {
+            var isRefused = item.Hotkey is { } key && refused.Contains(key);
+            var pad = new Button
+            {
+                Style = (Style)FindResource("Pad"),
+                Background = (Brush)new BrushConverter().ConvertFromString(item.Color)!,
+                Content = new PadView(item.Emoji, item.Name, item.Hotkey + (isRefused ? " già usato" : ""), isRefused),
+            };
+            AutomationProperties.SetName(pad, $"{item.Name} {item.Hotkey}");
+            pad.Click += (_, _) => Play(item);
+            pads[item.Id] = pad;
+            SoundsPanel.Children.Add(pad);
+        }
+
+        var tile = new Button { Style = (Style)FindResource("DropTile"), Content = "Trascina qui un file, o fai clic per sceglierlo" };
+        tile.Click += ChooseFiles_Click;
+        SoundsPanel.Children.Add(tile);
+        ShowPlaying();
+    }
+
+    void ShowPlaying()
+    {
+        foreach (var (id, pad) in pads)
+        {
+            var playing = id == player.PlayingId;
+            pad.Tag = playing ? "playing" : null;
+            AutomationProperties.SetItemStatus(pad, playing ? "in riproduzione" : "");
+        }
+    }
+
+    static ContextMenu Menu(params (string Text, bool Enabled, Action Run)[] entries)
+    {
+        var menu = new ContextMenu();
+        foreach (var (text, enabled, run) in entries)
+        {
+            var entry = new MenuItem { Header = text, IsEnabled = enabled };
+            entry.Click += (_, _) => run();
+            menu.Items.Add(entry);
+        }
+        return menu;
     }
 }

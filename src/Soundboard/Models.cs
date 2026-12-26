@@ -3,11 +3,21 @@ using System.Windows.Input;
 
 namespace Soundboard;
 
+public static class Palette
+{
+    /// Colori chiari e vivaci, su cui le scritte scure si leggono bene.
+    public static readonly (string Name, string Value)[] Colors =
+    [
+        ("Corallo", "#FF7A6B"), ("Giallo", "#FFD447"), ("Acqua", "#4FD1C5"), ("Viola", "#B79CFF"),
+        ("Arancio", "#FFA24C"), ("Verde", "#7BD66F"), ("Azzurro", "#6DB3FF"), ("Rosa", "#FF8FC7"),
+    ];
+}
+
 public class SoundItem
 {
     public Guid Id { get; init; } = Guid.NewGuid();
     public string Name { get; set; } = "";
-    public string Color { get; set; } = "#5865F2";
+    public string Color { get; set; } = Palette.Colors[0].Value;
     public string? Emoji { get; set; }
     public Hotkey? Hotkey { get; set; }
     /// Solo il nome del file, dentro la cartella dei suoni.
