@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text.Json.Serialization;
 using System.Windows.Input;
 using System.Windows.Interop;
 
@@ -7,11 +8,11 @@ namespace Soundboard;
 public readonly record struct Hotkey(ModifierKeys Modifiers, Key Key)
 {
     /// Per RegisterHotKey: i modificatori di WPF hanno già i valori giusti, più MOD_NOREPEAT.
-    public uint NativeModifiers => (uint)Modifiers | 0x4000;
-    public uint VirtualKey => (uint)KeyInterop.VirtualKeyFromKey(Key);
+    [JsonIgnore] public uint NativeModifiers => (uint)Modifiers | 0x4000;
+    [JsonIgnore] public uint VirtualKey => (uint)KeyInterop.VirtualKeyFromKey(Key);
 
     /// Da soli valgono solo i tasti funzione: gli altri, anche con Maiusc, servono per scrivere.
-    public bool IsAllowed => Key switch
+    [JsonIgnore] public bool IsAllowed => Key switch
     {
         Key.F4 when Modifiers == ModifierKeys.Alt => false,
         >= Key.F1 and <= Key.F24 => true,

@@ -1,0 +1,37 @@
+using System.Text.Json.Serialization;
+using System.Windows.Input;
+
+namespace Soundboard;
+
+public class SoundItem
+{
+    public Guid Id { get; init; } = Guid.NewGuid();
+    public string Name { get; set; } = "";
+    public string Color { get; set; } = "#5865F2";
+    public string? Emoji { get; set; }
+    public Hotkey? Hotkey { get; set; }
+    /// Solo il nome del file, dentro la cartella dei suoni.
+    public string OriginalFile { get; set; } = "";
+    public double StartSeconds { get; set; }
+    public double EndSeconds { get; set; }
+}
+
+public class SoundGroup
+{
+    public string Name { get; set; } = "";
+    public List<SoundItem> Sounds { get; set; } = [];
+}
+
+public class AppConfig
+{
+    public List<SoundGroup> Groups { get; set; } = [];
+    public int ActiveGroup { get; set; }
+    public Hotkey NextGroupHotkey { get; set; } = new(ModifierKeys.Alt, Key.D6);
+    public float MyVolume { get; set; } = 0.5f;
+    public float FriendsVolume { get; set; } = 0.5f;
+    /// Vuoti finché l'utente non sceglie: fino ad allora li indovina Devices.
+    public string? HeadphonesId { get; set; }
+    public string? CableId { get; set; }
+
+    [JsonIgnore] public SoundGroup Active => Groups[ActiveGroup];
+}
