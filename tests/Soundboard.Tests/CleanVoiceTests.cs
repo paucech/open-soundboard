@@ -17,20 +17,35 @@ public class CleanVoiceTests
         float[] spoken = [.. noisy, .. noisy, .. noisy, .. noisy[..((loudest + 1) * 4800)]]; // finisce mentre si parla
 
         using var voice = new CleanVoice();
-        var heard = new List<float>();
-        var due = 0.0;
-        foreach (var piece in spoken.Chunk(chunk))
-        {
-            voice.Write(piece);
-            due += piece.Length / speed;
-            heard.AddRange(Read(voice, (int)due));
-            due -= (int)due;
-        }
+        var heard = Listen(voice, spoken, chunk, speed);
 
         var late = Array.FindLastIndex(Read(voice, NoiseFilter.Rate), s => s != 0);
         Assert.InRange(late, 0, NoiseFilter.Rate / 10);
-        Assert.Equal(Voices.Db(spoken), Voices.Db(heard.ToArray()), 1.0);
+        Assert.Equal(Voices.Db(spoken), Voices.Db(heard), 1.0);
         Assert.Equal(spoken.Length, voice.Received);
+    }
+
+    /// Se il microfono è più lento del cavo la fila si svuota: il silenzio che la riempie deve cadere nelle pause.
+    [Theory]
+    [InlineData(0.998)]
+    [InlineData(0.999)]
+    [InlineData(1.002)]
+    public void Nessun_buco_dentro_le_parole(double speed)
+    {
+        var noisy = Voices.Mix(Voices.Speech, Voices.Hiss(-65));
+        using var voice = new CleanVoice();
+        var heard = Listen(voice, [.. noisy, .. noisy, .. noisy, .. noisy], NoiseFilter.Frame, speed);
+
+        var holes = 0;
+        for (var (start, end) = (NoiseFilter.Frame, 0); start < heard.Length; start = end + 1)
+        {
+            end = start;
+            while (end < heard.Length && heard[end] == 0) end++;
+            if (end - start > 48 && Loud(start - NoiseFilter.Frame) && Loud(end)) holes++;
+        }
+        Assert.Equal(0, holes);
+
+        bool Loud(int from) => heard.Skip(from).Take(NoiseFilter.Frame).Any(s => Math.Abs(s) > 0.01f);
     }
 
     [Fact]
@@ -46,6 +61,21 @@ public class CleanVoiceTests
         var voice = new CleanVoice();
         voice.Dispose();
         Assert.Throws<ObjectDisposedException>(() => voice.Write(new float[NoiseFilter.Frame]));
+    }
+
+    /// Il microfono scrive a pezzi mentre il cavo legge col suo orologio.
+    static float[] Listen(CleanVoice voice, float[] spoken, int chunk, double speed)
+    {
+        var heard = new List<float>();
+        var due = 0.0;
+        foreach (var piece in spoken.Chunk(chunk))
+        {
+            voice.Write(piece);
+            due += piece.Length / speed;
+            heard.AddRange(Read(voice, (int)due));
+            due -= (int)due;
+        }
+        return [.. heard];
     }
 
     /// Quello che arriva al cavo: stereo, con la stessa voce sui due lati.

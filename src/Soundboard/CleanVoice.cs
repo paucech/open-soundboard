@@ -34,11 +34,12 @@ public sealed class CleanVoice : IDisposable
     }
 
     /// Microfono e uscita hanno due orologi, mai uguali: la differenza si recupera nei silenzi, dove non si sente.
+    /// Lì la fila si accorcia se è lunga e si allunga se sta per finire, così non si svuota a metà di una parola.
     void Queue(bool voice)
     {
         var waiting = queue.BufferedBytes / (frame.Length * sizeof(float));
         if (waiting >= (voice ? 10 : 3)) return;
-        if (waiting == 0) queue.AddSamples(Spare);
+        if (waiting == 0 || !voice && waiting == 1) queue.AddSamples(Spare);
         queue.AddSamples(MemoryMarshal.AsBytes(frame.AsSpan()));
     }
 
