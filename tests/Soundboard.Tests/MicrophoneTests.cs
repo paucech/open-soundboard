@@ -198,6 +198,22 @@ public sealed class MicrophoneTests : IDisposable
         AssertWindowsVoiceIsBack();
     }
 
+    /// La guardia lavora a programma finito: con il microfono staccato aspetta che torni.
+    [Fact]
+    public async Task A_programma_finito_la_voce_torna_quando_si_ricollega_il_microfono()
+    {
+        muted.Add("cavo");
+        rawVoiceThere = false;
+        var tries = 0;
+        var givingBack = Microphone.GiveBack("cavo", (output, mute) => ++tries == 1 ? throw new IOException("uscita staccata") : Mute(output, mute));
+        await Task.Delay(1500);
+        Assert.False(givingBack.IsCompleted);
+
+        rawVoiceThere = true;
+        await givingBack.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Empty(muted);
+    }
+
     /// Per esempio se il PC si è spento di colpo con la pulizia accesa.
     [Fact]
     public void Ridà_la_voce_rimasta_zittita_dalla_volta_prima()

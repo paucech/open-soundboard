@@ -27,14 +27,7 @@ public partial class App : Application
             // È già finito.
         }
 
-        try
-        {
-            Devices.MuteListened(cableId, false);
-        }
-        catch (Exception)
-        {
-            // L'uscita non c'è più, e nemmeno la voce che ci arrivava.
-        }
+        await Microphone.GiveBack(cableId, Devices.MuteListened);
         Shutdown();
     }
 

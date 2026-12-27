@@ -101,7 +101,7 @@ public sealed class Microphone(
     void Close()
     {
         // Prima di tutto la voce di Windows. Se adesso non c'è, per esempio col microfono staccato, si riprova al prossimo controllo.
-        if (taken is not null && GiveBack(taken)) taken = null;
+        if (taken is not null && TryGiveBack(taken, mute)) taken = null;
         var old = line;
         line = null;
         old?.Output?.Dispose();
@@ -109,7 +109,13 @@ public sealed class Microphone(
         old?.Voice.Dispose();
     }
 
-    bool GiveBack(string outputId)
+    /// Ridà la voce di Windows. Se adesso non c'è, per esempio col microfono staccato, aspetta che torni: sarebbe ancora zittita.
+    public static async Task GiveBack(string outputId, Func<string, bool, bool> mute)
+    {
+        while (!TryGiveBack(outputId, mute)) await Task.Delay(1000);
+    }
+
+    static bool TryGiveBack(string outputId, Func<string, bool, bool> mute)
     {
         try
         {
