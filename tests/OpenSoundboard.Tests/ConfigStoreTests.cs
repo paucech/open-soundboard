@@ -46,7 +46,7 @@ public sealed class ConfigStoreTests : IDisposable
             Groups = [new() { Name = "Città" }, new() { Name = "Fail", Sounds = [sound, new() { Name = "senza tasto" }] }],
             ActiveGroup = 1, NextGroupHotkey = new(ModifierKeys.Alt, Key.X),
             PreviousGroupHotkey = new(ModifierKeys.Alt, Key.W), StopHotkey = new(ModifierKeys.None, Key.F8),
-            MyVolume = 0.3f, FriendsVolume = 0.8f, HeadphonesId = "{cuffie}", CableId = "{cavo}", CleanMicrophone = true,
+            MyVolume = 0.3f, FriendsVolume = 0.8f, HeadphonesId = "{cuffie}", CableId = "{cavo}", CleanMicrophone = true, CleanSpeech = false,
             Calibration = new(16.5f, 0.9f), FirstHotkey = new(ModifierKeys.None, Key.F1), SoundsPerGroup = 8, Overlap = true, Restart = true,
         });
 
@@ -59,6 +59,7 @@ public sealed class ConfigStoreTests : IDisposable
         Assert.Equal((0.3f, 0.8f, "{cuffie}", "{cavo}"),
             (config.MyVolume, config.FriendsVolume, config.HeadphonesId, config.CableId));
         Assert.True(config.CleanMicrophone);
+        Assert.False(config.CleanSpeech);
         Assert.Equal(new Calibration(16.5f, 0.9f), config.Calibration);
         Assert.Equal((new Hotkey(ModifierKeys.None, Key.F1), 8), (config.FirstHotkey, config.SoundsPerGroup));
         Assert.True(config.Overlap && config.Restart);

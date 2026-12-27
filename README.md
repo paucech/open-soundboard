@@ -8,7 +8,7 @@ Una soundboard per Windows, fatta per far ridere gli amici su Discord mentre si 
 - Gruppi di suoni, che si cambiano senza uscire dal gioco: il nome lo senti solo tu.
 - Il volume che senti tu è separato da quello che sentono gli amici.
 - Taglia i suoni lunghi, e li porta tutti allo stesso volume.
-- Può zittire il microfono quando non parli, senza toccare i suoni e senza ritoccare la voce.
+- Toglie tasti, ventola e fruscio dal microfono, anche mentre parli, senza toccare i suoni.
 
 ## Per usarla
 

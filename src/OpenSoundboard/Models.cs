@@ -59,6 +59,8 @@ public class AppConfig
     public string? HeadphonesId { get; set; }
     public string? CableId { get; set; }
     public bool CleanMicrophone { get; set; }
+    /// Con la pulizia accesa, toglie i rumori anche mentre parlo.
+    public bool CleanSpeech { get; set; } = true;
     /// Vuota finché l'utente non calibra: fino ad allora la pulizia resta spenta.
     public Calibration? Calibration { get; set; }
 

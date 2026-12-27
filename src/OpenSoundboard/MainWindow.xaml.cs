@@ -372,6 +372,7 @@ public partial class MainWindow : Window
             App.StartGuard(cableId);
         }
         if (config.Calibration is not null) microphone.Calibration = config.Calibration;
+        microphone.CleanSpeech = config.CleanSpeech;
         microphone.OutputId = cableId;
     }
 

@@ -238,6 +238,18 @@ public sealed class MicrophoneTests : IDisposable
     }
 
     [Fact]
+    public void Accendendo_la_pulizia_mentre_parlo_riparte_col_motore()
+    {
+        Start();
+        microphone.CleanSpeech = true;
+        microphone.Check();
+        Assert.Equal(2, captures);
+        Second();
+        Assert.Equal(["cavo"], muted);
+        Assert.Equal(1, capturesOpen);
+    }
+
+    [Fact]
     public void Cambiando_uscita_ridà_la_voce_su_quella_di_prima()
     {
         Start();

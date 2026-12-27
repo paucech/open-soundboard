@@ -4,9 +4,10 @@ using NAudio.Dsp;
 
 namespace OpenSoundboard;
 
-/// Tace quando non si parla, e quando si parla lascia passare la voce com'è: ripulita suonerebbe ovattata.
-/// Se è voce lo decide RNNoise. La voce esce 90 ms dopo.
-public sealed class NoiseFilter(Calibration calibration) : IDisposable
+/// Tace quando non si parla. Se è voce lo decide RNNoise, che a ripulirla la renderebbe ovattata:
+/// quando si parla passa com'è, o ripulita da DeepFilterNet se lo si chiede. La voce esce 90 ms dopo.
+/// Dal vivo (live) la pulizia si mette da parte quando il processore non ce la fa.
+public sealed class NoiseFilter(Calibration calibration, bool cleanSpeech = false, bool live = true) : IDisposable
 {
     public const int Rate = 48000;
     public const int Frame = Rate / 100; // RNNoise lavora a pezzi di 10 ms
@@ -20,16 +21,22 @@ public sealed class NoiseFilter(Calibration calibration) : IDisposable
     // Chi decide se è voce non sente i bassi: il rimbombo dei tasti sulla scrivania le somiglia.
     readonly BiQuadFilter[] noBass = [BiQuadFilter.HighPassFilter(Rate, 300, 0.541f), BiQuadFilter.HighPassFilter(Rate, 300, 1.307f)];
     readonly float[] judged = new float[Frame];
-    readonly Queue<float[]> late = new(Enumerable.Range(0, Early).Select(_ => new float[Frame]));
+    readonly DeepFilter? engine = cleanSpeech ? new(calibration.Gain) : null;
+    VoiceCleaner? cleaner;
+    // Il motore lavora dentro l'attesa che c'è già: la voce non arriva più tardi.
+    readonly Queue<float[]> late = new(Enumerable.Range(0, Early - (cleanSpeech ? VoiceCleaner.Late : 0)).Select(_ => new float[Frame]));
     readonly Queue<float> lately = new([0, 0, 0]);
     readonly Random random = new(1);
     float hiss, volume;
     int open, unsure;
 
+    /// Il processore non ce la fa: mentre parlo passa la voce originale.
+    public bool Resting => cleaner?.Resting == true;
+
     /// Ripulisce una registrazione intera, senza il ritardo.
-    public static float[] Clean(ReadOnlySpan<float> recording, Calibration calibration)
+    public static float[] Clean(ReadOnlySpan<float> recording, Calibration calibration, bool cleanSpeech = false)
     {
-        using var filter = new NoiseFilter(calibration);
+        using var filter = new NoiseFilter(calibration, cleanSpeech, live: false);
         var clean = new float[recording.Length + Early * Frame];
         var frame = new float[Frame];
         for (var at = 0; at < clean.Length; at += Frame)
@@ -61,6 +68,7 @@ public sealed class NoiseFilter(Calibration calibration) : IDisposable
         open = unsure == 0 || open > 0 && unsure <= Trail && Voice(calibration.Threshold - Slack) ? Hold + Early : open - 1;
         lately.Dequeue();
 
+        if (engine is not null) (cleaner ??= new(engine.Process, live)).Process(frame);
         late.Enqueue([.. frame]);
         late.Dequeue().CopyTo(frame, 0);
 
@@ -70,7 +78,11 @@ public sealed class NoiseFilter(Calibration calibration) : IDisposable
         return before + after > 0;
     }
 
-    public void Dispose() => judge.Dispose();
+    public void Dispose()
+    {
+        judge.Dispose();
+        engine?.Dispose();
+    }
 
     /// Usato dopo la chiusura dà un'eccezione, invece di far crollare il programma.
     sealed class State() : SafeHandleZeroOrMinusOneIsInvalid(ownsHandle: true)

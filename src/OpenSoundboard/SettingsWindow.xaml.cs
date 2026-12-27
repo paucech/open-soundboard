@@ -34,6 +34,7 @@ public partial class SettingsWindow : Window
         (Overlap.IsChecked, Restart.IsChecked) = (config.Overlap, config.Restart);
         CleanMicrophone.IsEnabled = calibration is not null;
         CleanMicrophone.IsChecked = config.CleanMicrophone && calibration is not null;
+        CleanSpeech.IsChecked = config.CleanSpeech;
         MicrophoneHint.Text = calibration is null
             ? "Prima calibrala sul tuo microfono: 30 secondi, 20 di rumori e 10 di voce. Poi senti la differenza, solo tu."
             : "È calibrata. Rifallo se cambi microfono, lo sposti o ne cambi il volume.";
@@ -121,7 +122,8 @@ public partial class SettingsWindow : Window
             calibration = result.Best;
             CleanMicrophone.IsEnabled = true;
             CleanMicrophone.IsChecked = true;
-            Compare(noise, voice, result.Best);
+            await Compare(noise, voice, result.Best);
+            if (!IsVisible) return;
             MicrophoneHint.Text = "Fatto. Ascolta: prima com'era, poi ripulito. Se ti piace, premi Salva."
                 + (result.Left > 0.05 ? $" Qualche rumore somiglia alla voce e passa ancora, per il {result.Left:P0} del tempo: allontana il microfono dalla tastiera e ricalibra." : "")
                 + (result.Kept < 0.85 ? $" Della tua voce passa solo il {result.Kept:P0}: avvicina il microfono e ricalibra." : "");
@@ -163,11 +165,14 @@ public partial class SettingsWindow : Window
     }
 
     /// Fa risentire in cuffia la fine dei rumori e l'inizio della voce, com'erano e poi ripuliti.
-    void Compare(float[] noise, float[] voice, Calibration calibration)
+    async Task Compare(float[] noise, float[] voice, Calibration calibration)
     {
         var part = Math.Max(0, noise.Length - 4 * NoiseFilter.Rate)..Math.Min(noise.Length + 5 * NoiseFilter.Rate, noise.Length + voice.Length);
         float[] dirty = [.. noise, .. voice];
-        float[] both = [.. dirty[part], .. new float[NoiseFilter.Rate / 2], .. NoiseFilter.Clean(dirty, calibration)[part]];
+        var cleanSpeech = CleanSpeech.IsChecked == true;
+        var clean = await Task.Run(() => NoiseFilter.Clean(dirty, calibration, cleanSpeech)); // qualche secondo: la finestra non deve bloccarsi
+        if (!IsVisible) return; // chiusa nel frattempo
+        float[] both = [.. dirty[part], .. new float[NoiseFilter.Rate / 2], .. clean[part]];
         // Al volume a cui la voce si sente bene: i tasti più forti si fermano al massimo.
         for (var i = 0; i < both.Length; i++) both[i] = Math.Clamp(both[i] * calibration.Gain, -1, 1);
         using (var writer = new WaveFileWriter(recording, new WaveFormat(NoiseFilter.Rate, 16, 1)))
@@ -185,6 +190,7 @@ public partial class SettingsWindow : Window
         (config.Overlap, config.Restart) = (Overlap.IsChecked == true, Restart.IsChecked == true);
         config.Calibration = calibration;
         config.CleanMicrophone = CleanMicrophone.IsChecked == true;
+        config.CleanSpeech = CleanSpeech.IsChecked == true;
         DialogResult = true;
     }
 }

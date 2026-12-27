@@ -4,11 +4,11 @@ using NAudio.Wave;
 namespace OpenSoundboard;
 
 /// La voce ripulita, in fila per l'uscita verso gli amici.
-public sealed class CleanVoice(Calibration calibration) : IDisposable
+public sealed class CleanVoice(Calibration calibration, bool cleanSpeech = false) : IDisposable
 {
     static readonly byte[] Spare = new byte[2 * NoiseFilter.Frame * sizeof(float)];
 
-    readonly NoiseFilter filter = new(calibration);
+    readonly NoiseFilter filter = new(calibration, cleanSpeech);
     readonly float[] frame = new float[NoiseFilter.Frame];
     readonly BufferedWaveProvider queue = new(WaveFormat.CreateIeeeFloatWaveFormat(NoiseFilter.Rate, 1));
     int filled;
@@ -18,6 +18,9 @@ public sealed class CleanVoice(Calibration calibration) : IDisposable
 
     /// Quanti campioni sono arrivati finora dal microfono.
     public long Received { get; private set; }
+
+    /// Il processore non ce la fa: per ora i rumori sotto la voce restano.
+    public bool Resting => filter.Resting;
 
     public void Write(ReadOnlySpan<float> samples)
     {

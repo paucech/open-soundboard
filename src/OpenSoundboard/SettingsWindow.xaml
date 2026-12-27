@@ -86,6 +86,8 @@
                             AutomationProperties.Name="Calibra la pulizia della voce" />
                     <CheckBox x:Name="CleanMicrophone" Content="Togli i _rumori quando non parlo" VerticalAlignment="Center" />
                 </DockPanel>
+                <CheckBox x:Name="CleanSpeech" Content="Toglili anche mentre par_lo" Margin="26,10,0,0"
+                          IsEnabled="{Binding IsChecked, ElementName=CleanMicrophone}" />
                 <TextBlock x:Name="MicrophoneHint" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite" />
             </StackPanel>
         </Grid>

@@ -27,9 +27,9 @@ I tasti valgono solo per il gruppo aperto. Con i numeri si arriva a 9 suoni, per
 
 I suoni sono copie, in `Musica\Open Soundboard`: i tuoi file non vengono mai toccati. Per una copia di sicurezza basta copiare quella cartella.
 
-## Togliere i rumori quando non parli
+## Togliere i rumori dal microfono
 
-Quando non parli il microfono tace: ventola, fruscio e tasti spariscono. Quando parli passa la tua voce com'è, naturale, e con lei anche i tasti che batti in quel momento. I suoni restano come sono.
+Quando non parli il microfono tace: ventola, fruscio e tasti spariscono. Mentre parli si sentono molto meno, e la voce resta naturale. I suoni restano come sono.
 
 La pulizia va calibrata sul tuo microfono, una volta sola:
 
@@ -41,13 +41,19 @@ La pulizia va calibrata sul tuo microfono, una volta sola:
 
 Rifallo se cambi microfono, lo sposti o ne cambi il volume in Windows. Se parli molto più piano di quando hai calibrato, qualche parola si può perdere.
 
+Con **Toglili anche mentre parlo** spento, mentre parli passa la voce com'è, tasti compresi. Riaccendilo quando vuoi: non serve calibrare di nuovo.
+
+Per ripulire la voce serve un po' di processore. Se il gioco lo occupa tutto, Open Soundboard lascia passare la voce originale e riprova dopo una decina di secondi: gli amici ti sentono sempre, al massimo tornano i tasti. In quei momenti c'è un avviso nella finestra.
+
 Finché è accesa, la tua voce passa da Open Soundboard e arriva circa un decimo e mezzo di secondo dopo. Quando chiudi il programma torna quella normale.
 
 In Gestione attività vedrai due Open Soundboard: la seconda ridà la voce agli amici se la prima si chiude male. Se chiudi con il microfono staccato, resta lì finché non lo ricolleghi. Per chiudere il programma usa la **X**, non Gestione attività: potrebbe fermarle tutte e due.
 
-### Se vuoi togliere i tasti anche mentre parli
+### Se i tasti si sentono ancora troppo
 
-Serve un programma più potente. Con una scheda NVIDIA RTX c'è **NVIDIA Broadcast**, che lavora sulla scheda video. Questi passi non sono ancora stati provati, e in gioco può costare qualche FPS.
+Prima di tutto avvicina il microfono alla bocca, con la tastiera dietro, e calibra di nuovo: dimezzando la distanza la voce guadagna circa 6 dB sui tasti.
+
+Con una scheda NVIDIA RTX puoi provare **NVIDIA Broadcast**, che lavora sulla scheda video. Questi passi non sono ancora stati provati, e in gioco può costare qualche FPS.
 
 1. Scaricalo da <https://www.nvidia.com/broadcast-app> e installalo. Come microfono scegli il tuo, e come effetto solo la rimozione del rumore.
 2. In `mmsys.cpl`, scheda **Registrazione**, apri il tuo microfono e togli la spunta da **Ascolta il dispositivo**.
@@ -65,7 +71,8 @@ Per tornare indietro rimetti la spunta sul tuo microfono e toglila da NVIDIA Bro
 | Gli amici non sentono né te né i suoni | Su Discord il dispositivo di input deve essere **CABLE Output** |
 | Gli amici sentono i suoni ma non te | In Windows deve essere acceso **Ascolta il dispositivo**: vedi il punto 3 qui sotto. Se hai usato la pulizia della voce, guarda anche la riga dopo |
 | Non ti sentono più dopo aver usato la pulizia della voce, per esempio se il PC si è spento di colpo | Collega il microfono e apri Open Soundboard con la pulizia accesa: dopo qualche secondo ti sentono, e poi anche quando la chiudi. Se hai fretta, su Discord scegli direttamente il tuo microfono: ti sentono subito, ma senza i suoni |
-| La pulizia taglia pezzi della tua voce, o lascia passare i tasti | **Impostazioni**, **Calibra** di nuovo, con il microfono più vicino alla bocca e più lontano dalla tastiera |
+| La voce non ti sembra naturale | **Impostazioni**, spegni **Toglili anche mentre parlo**: tornano i tasti, ma la voce passa com'è |
+| La pulizia taglia pezzi della tua voce, o lascia passare i tasti quando non parli | **Impostazioni**, **Calibra** di nuovo, con il microfono più vicino alla bocca e più lontano dalla tastiera |
 | Tu non senti i suoni | **Impostazioni**, **Dove senti tu**: scegli le cuffie e premi **Prova** |
 | Su un suono c'è scritto «già usato» | Quel tasto lo usa un altro programma. Clic destro, **Modifica**, e scegline un altro |
 | Con `Alt+1` cambia anche l'arma | **Impostazioni**, **Tasto del primo suono**, e prova `Alt+F1` |
@@ -127,3 +134,11 @@ La versione portable, un `.exe` solo che gira senza .NET installato:
 ```powershell
 dotnet publish src/OpenSoundboard -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o portable
 ```
+
+La libreria che ripulisce la voce, `native/voicecleaner.dll`, è già pronta. Si ricompila solo se cambi il codice in `native/src`. Servono [Rust](https://rustup.rs) e un compilatore C: `gcc`, oppure gli strumenti C++ di Visual Studio. Ci vuole circa un quarto d'ora. Dalla cartella `native`:
+
+```powershell
+cargo build --release --locked
+```
+
+Poi copia `target/release/voicecleaner.dll` in `native`.
