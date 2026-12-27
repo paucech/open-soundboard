@@ -1,8 +1,8 @@
-# Guida alla Soundboard
+# Guida a Open Soundboard
 
 ## Tutti i giorni
 
-Apri `pubblicato\Soundboard.exe` e lasciala aperta mentre giochi. Per averla sul desktop: clic destro sul file, **Invia a > Desktop (crea collegamento)**.
+Apri `OpenSoundboard.exe` e lasciala aperta mentre giochi. La versione portable è un file solo: mettilo dove vuoi, non c'è niente da installare. Per averla sul desktop: clic destro sul file, **Invia a > Desktop (crea collegamento)**.
 
 | Cosa vuoi fare | Come |
 |---|---|
@@ -10,25 +10,26 @@ Apri `pubblicato\Soundboard.exe` e lasciala aperta mentre giochi. Per averla sul
 | Lanciarlo | Premi il suo tasto, da `Alt+1` in poi, o fai clic. Lo stesso tasto lo ferma, un altro suono prende il suo posto |
 | Sentire più suoni insieme | **Impostazioni**, **Suoni sovrapposti**: fino a 8, poi si ferma il più vecchio |
 | Rilanciare un suono mentre va | **Impostazioni**, **Ri-attivazione immediata**: riparte da capo. Con i suoni sovrapposti accesi si somma a se stesso |
-| Fermare tutto | **Ferma tutto**, in basso |
-| Passare al gruppo dopo | `Alt+6`. Il nome del gruppo lo senti solo tu |
+| Fermare tutto | `Alt+C`, o **Ferma tutto** in basso |
+| Cambiare gruppo | `Alt+6` va avanti, `Alt+Z` torna indietro. Il nome del gruppo lo senti solo tu |
 | Cambiare nome, colore, emoji o tasto | Clic destro sul suono, **Modifica** |
 | Usare un altro pezzo del file | Clic destro sul suono, **Taglia** |
-| Spostare un suono | Clic destro sul suono |
+| Spostare un suono | Trascinalo con il mouse: gli altri fanno posto. I tasti restano dove sono, quindi il primo suono ha sempre il primo tasto. `Esc` annulla |
+| Portarlo in un altro gruppo | Trascinalo sulla scheda del gruppo, o clic destro, **Sposta in** |
 | Eliminare un suono | Passaci sopra col mouse e premi la **X**. Hai 10 secondi per ripensarci: **Annulla**, o `Ctrl+Z` |
-| Creare un gruppo | **+ gruppo**. Per rinominarlo, spostarlo o eliminarlo: clic destro |
+| Creare un gruppo | **+**, accanto alle schede. Per rinominarlo, spostarlo o eliminarlo: clic destro |
 | Regolare il volume | I due cursori in basso: **Io** è quello che senti tu, **Amici** quello che sentono loro |
 | Avere più suoni con un tasto | **Impostazioni**, **Suoni con un tasto in ogni gruppo**: fino a 12. Chi non aveva un tasto lo prende da solo |
 | Cambiare la combinazione, per esempio da `Alt` a `Ctrl` | **Impostazioni**, **Tasto del primo suono**: premi quello nuovo. Gli altri suoni seguono sulla tastiera, in tutti i gruppi |
-| Cambiare `Alt+6` | **Impostazioni**, **Tasto per il gruppo dopo** |
+| Cambiare i tasti dei gruppi o di **Ferma tutto** | **Impostazioni**, **Tasti** |
 
-I tasti valgono solo per il gruppo aperto. Con i numeri si arriva a 9 suoni, perché uno serve a cambiare gruppo; per averne 12 parti da `F1` o `Alt+F1`, che salta `Alt+F4`. I suoni in più si lanciano con un clic. I tasti che hai scelto a mano su un singolo suono non cambiano.
+I tasti valgono solo per il gruppo aperto. Con i numeri si arriva a 9 suoni, perché `Alt+6` serve a cambiare gruppo; per averne 12 parti da `F1` o `Alt+F1`, che salta `Alt+F4`. I suoni in più si lanciano con un clic. I tasti che hai scelto a mano su un singolo suono non cambiano.
 
-I suoni sono copie, in `Musica\Soundboard`: i tuoi file non vengono mai toccati. Per una copia di sicurezza basta copiare quella cartella.
+I suoni sono copie, in `Musica\Open Soundboard`: i tuoi file non vengono mai toccati. Per una copia di sicurezza basta copiare quella cartella.
 
 ## Togliere i rumori quando non parli
 
-Quando non parli il microfono tace: ventola, fruscio e tasti spariscono. Quando parli passa la tua voce com'è, naturale, e con lei anche i tasti che batti in quel momento. I suoni della Soundboard restano come sono.
+Quando non parli il microfono tace: ventola, fruscio e tasti spariscono. Quando parli passa la tua voce com'è, naturale, e con lei anche i tasti che batti in quel momento. I suoni restano come sono.
 
 La pulizia va calibrata sul tuo microfono, una volta sola:
 
@@ -40,20 +41,20 @@ La pulizia va calibrata sul tuo microfono, una volta sola:
 
 Rifallo se cambi microfono, lo sposti o ne cambi il volume in Windows. Se parli molto più piano di quando hai calibrato, qualche parola si può perdere.
 
-Finché è accesa, la tua voce passa da Soundboard e arriva circa un decimo e mezzo di secondo dopo. Quando chiudi il programma torna quella normale.
+Finché è accesa, la tua voce passa da Open Soundboard e arriva circa un decimo e mezzo di secondo dopo. Quando chiudi il programma torna quella normale.
 
-In Gestione attività vedrai due Soundboard: la seconda ridà la voce agli amici se la prima si chiude male. Se chiudi con il microfono staccato, resta lì finché non lo ricolleghi. Per chiudere il programma usa la **X**, non Gestione attività: potrebbe fermarle tutte e due.
+In Gestione attività vedrai due Open Soundboard: la seconda ridà la voce agli amici se la prima si chiude male. Se chiudi con il microfono staccato, resta lì finché non lo ricolleghi. Per chiudere il programma usa la **X**, non Gestione attività: potrebbe fermarle tutte e due.
 
 ### Se vuoi togliere i tasti anche mentre parli
 
-Serve un programma più potente. Con la tua RTX c'è **NVIDIA Broadcast**, che lavora sulla scheda video. Non l'ho provato su questo PC, e in gioco può costare qualche FPS.
+Serve un programma più potente. Con una scheda NVIDIA RTX c'è **NVIDIA Broadcast**, che lavora sulla scheda video. Questi passi non sono ancora stati provati, e in gioco può costare qualche FPS.
 
-1. Scaricalo da <https://www.nvidia.com/broadcast-app> e installalo. Come microfono scegli il TONOR, e come effetto solo la rimozione del rumore.
-2. In `mmsys.cpl`, scheda **Registrazione**, apri il TONOR e togli la spunta da **Ascolta il dispositivo**.
+1. Scaricalo da <https://www.nvidia.com/broadcast-app> e installalo. Come microfono scegli il tuo, e come effetto solo la rimozione del rumore.
+2. In `mmsys.cpl`, scheda **Registrazione**, apri il tuo microfono e togli la spunta da **Ascolta il dispositivo**.
 3. Apri il microfono **NVIDIA Broadcast** e accendi lì **Ascolta il dispositivo**, verso **CABLE Input**.
-4. In Soundboard lascia spenta la pulizia: ci pensa Broadcast. I suoni non ci passano, quindi restano interi.
+4. In Open Soundboard lascia spenta la pulizia: ci pensa Broadcast. I suoni non ci passano, quindi restano interi.
 
-Per tornare indietro rimetti la spunta sul TONOR e toglila da NVIDIA Broadcast.
+Per tornare indietro rimetti la spunta sul tuo microfono e toglila da NVIDIA Broadcast.
 
 ## Se qualcosa non va
 
@@ -63,7 +64,7 @@ Per tornare indietro rimetti la spunta sul TONOR e toglila da NVIDIA Broadcast.
 | L'inizio dei suoni è tagliato | Su Discord disattiva la sensibilità automatica e abbassa la soglia |
 | Gli amici non sentono né te né i suoni | Su Discord il dispositivo di input deve essere **CABLE Output** |
 | Gli amici sentono i suoni ma non te | In Windows deve essere acceso **Ascolta il dispositivo**: vedi il punto 3 qui sotto. Se hai usato la pulizia della voce, guarda anche la riga dopo |
-| Non ti sentono più dopo aver usato la pulizia della voce, per esempio se il PC si è spento di colpo | Collega il microfono e apri Soundboard con la pulizia accesa: dopo qualche secondo ti sentono, e poi anche quando la chiudi. Se hai fretta, su Discord scegli direttamente il microfono TONOR: ti sentono subito, ma senza i suoni |
+| Non ti sentono più dopo aver usato la pulizia della voce, per esempio se il PC si è spento di colpo | Collega il microfono e apri Open Soundboard con la pulizia accesa: dopo qualche secondo ti sentono, e poi anche quando la chiudi. Se hai fretta, su Discord scegli direttamente il tuo microfono: ti sentono subito, ma senza i suoni |
 | La pulizia taglia pezzi della tua voce, o lascia passare i tasti | **Impostazioni**, **Calibra** di nuovo, con il microfono più vicino alla bocca e più lontano dalla tastiera |
 | Tu non senti i suoni | **Impostazioni**, **Dove senti tu**: scegli le cuffie e premi **Prova** |
 | Su un suono c'è scritto «già usato» | Quel tasto lo usa un altro programma. Clic destro, **Modifica**, e scegline un altro |
@@ -86,16 +87,16 @@ Dopo l'installazione Windows può scegliere VB-Cable da solo, e non sentiresti p
 
 1. Premi `Windows+R`, scrivi `mmsys.cpl` e premi Invio.
 2. Scheda **Riproduzione**: clic destro su **Cuffie**, **Imposta come dispositivo predefinito**.
-3. Scheda **Registrazione**: fai lo stesso con **Microphone (TONOR TC30 Audio Device)**.
+3. Scheda **Registrazione**: fai lo stesso con il tuo microfono.
 
 ### 3. Manda la tua voce nel microfono virtuale
 
-1. Nella stessa finestra, scheda **Registrazione**, doppio clic su **Microphone (TONOR TC30 Audio Device)**.
+1. Nella stessa finestra, scheda **Registrazione**, doppio clic sul tuo microfono.
 2. Scheda **Ascolto**: spunta **Ascolta il dispositivo**.
 3. In **Riproduzione tramite questo dispositivo** scegli **CABLE Input (VB-Audio Virtual Cable)**. Se lasci quello predefinito, sentirai la tua voce in cuffia.
 4. Premi **OK**.
 
-Da qui in poi la tua voce passa sempre, anche a Soundboard chiusa.
+Da qui in poi la tua voce passa sempre, anche a Open Soundboard chiusa.
 
 ### 4. Imposta Discord
 
@@ -105,22 +106,24 @@ In **Impostazioni utente > Voce e video** (i nomi possono cambiare un po' con gl
 2. Dispositivo di output: le tue cuffie.
 3. Profilo di input: **Studio**, che non filtra i suoni. Se non lo trovi, disattiva riduzione del rumore (**Krisp**), cancellazione dell'eco e controllo automatico del guadagno.
 
-Krisp va tenuto spento: scambia i suoni per rumore e li cancella. Al suo posto puoi usare la pulizia della voce di Soundboard, che i suoni non li tocca.
+Krisp va tenuto spento: scambia i suoni per rumore e li cancella. Al suo posto puoi usare la pulizia della voce di Open Soundboard, che i suoni non li tocca.
 
 ## Per tornare indietro
 
-1. Su Discord rimetti **Microphone (TONOR TC30 Audio Device)** come dispositivo di input.
+1. Su Discord rimetti il tuo microfono come dispositivo di input.
 2. In `mmsys.cpl`, scheda **Registrazione**, togli la spunta da **Ascolta il dispositivo**.
 3. Per togliere VB-Cable, riapri `VBCABLE_Setup_x64.exe` come amministratore, premi **Remove Driver** e riavvia.
 
 ## Se un giorno modifichi il codice
 
-Dalla cartella `Soundboard`, con il programma chiuso:
+Serve .NET SDK 10. Dalla cartella del progetto, con il programma chiuso:
 
 ```powershell
 dotnet test
 ```
 
+La versione portable, un `.exe` solo che gira senza .NET installato:
+
 ```powershell
-dotnet publish src/Soundboard -c Release -o pubblicato
+dotnet publish src/OpenSoundboard -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o portable
 ```

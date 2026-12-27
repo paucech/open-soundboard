@@ -1,0 +1,61 @@
+<Window x:Class="OpenSoundboard.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Open Soundboard" Width="960" Height="660" MinWidth="600" MinHeight="420"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Case}" Foreground="{StaticResource Text}" FontFamily="{StaticResource Face}" FontSize="15"
+        AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop" KeyDown="Window_KeyDown" Activated="Window_Activated">
+    <DockPanel>
+        <Border x:Name="WarningBar" DockPanel.Dock="Top" Visibility="Collapsed" Background="{StaticResource Alert}" Padding="20,10">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Chiudi" Click="CloseWarning_Click" Foreground="{StaticResource Ink}"
+                        Background="Transparent" BorderBrush="{StaticResource Ink}" VerticalAlignment="Top" Margin="16,0,0,0" />
+                <TextBlock x:Name="WarningText" Foreground="{StaticResource Ink}" TextWrapping="Wrap" VerticalAlignment="Center"
+                           AutomationProperties.LiveSetting="Assertive" />
+            </DockPanel>
+        </Border>
+
+        <DockPanel DockPanel.Dock="Top" Margin="42,14,28,0">
+            <TextBlock x:Name="GroupKeysText" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" />
+            <WrapPanel x:Name="GroupsPanel" />
+        </DockPanel>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="28,10,24,18">
+            <Button DockPanel.Dock="Right" Content="Impostazioni" Margin="10,0,0,0" Click="Settings_Click" />
+            <Button x:Name="StopButton" DockPanel.Dock="Right" Content="Ferma tutto" Margin="28,0,0,0" IsEnabled="False" Click="Stop_Click"
+                    ToolTipService.ShowOnDisabled="True" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition MaxWidth="260" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition MaxWidth="260" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Io" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <Slider x:Name="MySlider" Grid.Column="1" Maximum="1" LargeChange="0.1" SmallChange="0.02" IsMoveToPointEnabled="True"
+                        VerticalAlignment="Center" AutomationProperties.Name="Volume per me"
+                        ValueChanged="Volume_Changed" PreviewMouseLeftButtonUp="Volume_Released" KeyUp="Volume_Released" />
+                <TextBlock Text="Amici" Grid.Column="2" VerticalAlignment="Center" Margin="28,0,12,0" />
+                <Slider x:Name="FriendsSlider" Grid.Column="3" Maximum="1" LargeChange="0.1" SmallChange="0.02" IsMoveToPointEnabled="True"
+                        VerticalAlignment="Center" AutomationProperties.Name="Volume per gli amici"
+                        ValueChanged="Volume_Changed" PreviewMouseLeftButtonUp="Volume_Released" KeyUp="Volume_Released" />
+            </Grid>
+        </DockPanel>
+
+        <Grid Margin="16,0,16,8">
+            <Border Background="{StaticResource Well}" CornerRadius="20">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <WrapPanel x:Name="SoundsPanel" Margin="14" />
+                </ScrollViewer>
+            </Border>
+            <Border x:Name="RemovedBar" Visibility="Collapsed" Background="{StaticResource Text}" CornerRadius="14" Padding="18,8,8,10" Margin="16"
+                    HorizontalAlignment="Center" VerticalAlignment="Bottom">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Annulla" Margin="18,0,0,0" ToolTip="Ctrl+Z" Click="Undo_Click" />
+                    <TextBlock x:Name="RemovedText" Foreground="{StaticResource Ink}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                               AutomationProperties.LiveSetting="Polite" />
+                </DockPanel>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

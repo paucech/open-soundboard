@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OpenSoundboard/OpenSoundboard.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OpenSoundboard.Tests/OpenSoundboard.Tests.csproj" />
+  </Folder>
+</Solution>
