@@ -2,7 +2,7 @@ using System.Windows.Input;
 
 namespace OpenSoundboard;
 
-/// Le regole su gruppi e tasti: un tasto è unico dentro il suo gruppo, e quelli per cambiare gruppo e fermare tutto lo sono ovunque.
+/// Le regole su gruppi e tasti: un tasto è unico dentro il suo gruppo, e quelli che non sono di un suono lo sono ovunque.
 public static class Library
 {
     /// Le file di tasti, come sono sulla tastiera: 1-9 e 0, le stesse sul tastierino, F1-F24.
@@ -26,11 +26,11 @@ public static class Library
 
     /// Cambia i tasti in tutti i gruppi. Ogni suono tiene il suo posto nella fila, e chi non aveva un tasto ne prende uno libero.
     /// Quelli scelti a mano, fuori dalla fila, non si toccano.
-    public static void ChangeKeys(AppConfig config, Hotkey first, int count, Hotkey previousGroup, Hotkey nextGroup, Hotkey stop)
+    public static void ChangeKeys(AppConfig config, Hotkey first, int count, Hotkey previousGroup, Hotkey nextGroup, Hotkey stop, Hotkey overlay)
     {
         var before = SoundKeys(config);
         (config.FirstHotkey, config.SoundsPerGroup) = (first, count);
-        (config.PreviousGroupHotkey, config.NextGroupHotkey, config.StopHotkey) = (previousGroup, nextGroup, stop);
+        (config.PreviousGroupHotkey, config.NextGroupHotkey, config.StopHotkey, config.OverlayHotkey) = (previousGroup, nextGroup, stop, overlay);
         var after = SoundKeys(config);
         if (after.SequenceEqual(before)) return;
 

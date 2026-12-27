@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 
 namespace OpenSoundboard;
@@ -9,6 +10,7 @@ public partial class App : Application
     const string GuardArgument = "--ridai-la-voce";
 
     Mutex? onlyOne;
+    EventWaitHandle? openAgain; // lo fa scattare chi apre il programma quando è già in background
 
     /// Un secondo processo che aspetta la fine di questo, comunque finisca, e ridà agli amici la voce di Windows.
     /// Il muto infatti resta in Windows: se il programma crollasse, gli amici non mi sentirebbero più.
@@ -42,16 +44,20 @@ public partial class App : Application
 
         // Il nome è quello di quando si chiamava Soundboard: così la vecchia e la nuova non si rubano i tasti.
         onlyOne = new Mutex(initiallyOwned: true, "Soundboard per Discord", out var first);
+        openAgain = new EventWaitHandle(false, EventResetMode.AutoReset, "Open Soundboard, apri la finestra");
         if (!first)
         {
-            MessageBox.Show("Open Soundboard è già aperta.", "Open Soundboard");
+            AllowSetForegroundWindow(-1); // il primo piano ce l'ha questo processo: lo cede a quello già aperto
+            openAgain.Set();
             Shutdown();
             return;
         }
 
         try
         {
-            new MainWindow(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), "Open Soundboard")).Show();
+            var window = new MainWindow(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), "Open Soundboard"));
+            window.Show();
+            ThreadPool.RegisterWaitForSingleObject(openAgain, (_, _) => Dispatcher.BeginInvoke(window.Open), null, Timeout.Infinite, executeOnlyOnce: false);
         }
         catch (Exception error)
         {
@@ -59,4 +65,7 @@ public partial class App : Application
             Shutdown();
         }
     }
+
+    [DllImport("user32.dll")]
+    static extern bool AllowSetForegroundWindow(int processId);
 }

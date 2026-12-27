@@ -1,7 +1,7 @@
 <Window x:Class="OpenSoundboard.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Open Soundboard" Width="960" Height="660" MinWidth="600" MinHeight="420"
+        Title="Open Soundboard" Width="960" Height="660" MinWidth="680" MinHeight="420"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource Case}" Foreground="{StaticResource Text}" FontFamily="{StaticResource Face}" FontSize="15"
         AllowDrop="True" DragOver="Window_DragOver" Drop="Window_Drop" KeyDown="Window_KeyDown" Activated="Window_Activated">
@@ -22,6 +22,7 @@
 
         <DockPanel DockPanel.Dock="Bottom" Margin="28,10,24,18">
             <Button DockPanel.Dock="Right" Content="Impostazioni" Margin="10,0,0,0" Click="Settings_Click" />
+            <Button x:Name="OverlayButton" DockPanel.Dock="Right" Content="Overlay" Margin="10,0,0,0" Click="Overlay_Click" />
             <Button x:Name="StopButton" DockPanel.Dock="Right" Content="Ferma tutto" Margin="28,0,0,0" IsEnabled="False" Click="Stop_Click"
                     ToolTipService.ShowOnDisabled="True" />
             <Grid>

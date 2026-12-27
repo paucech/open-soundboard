@@ -4,7 +4,8 @@ Una soundboard per Windows, fatta per far ridere gli amici su Discord mentre si 
 
 ![La finestra di Open Soundboard](docs/finestra.png)
 
-- I suoni partono con un tasto, anche con il gioco in primo piano.
+- I suoni partono con un tasto, anche con il gioco in primo piano. Scegli tu quali: `Alt+1`, `F5`, `V+1`.
+- Un overlay mostra sopra il gioco il gruppo aperto, i suoni e i loro tasti.
 - Gruppi di suoni, che si cambiano senza uscire dal gioco: il nome lo senti solo tu.
 - Il volume che senti tu è separato da quello che sentono gli amici.
 - Taglia i suoni lunghi, e li porta tutti allo stesso volume.

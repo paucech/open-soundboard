@@ -39,6 +39,18 @@ public class SoundGroup
     public List<SoundItem> Sounds { get; set; } = [];
 }
 
+/// L'aspetto dell'overlay. X e Y vanno da 0 a 1: a 1 tocca il bordo destro, o quello in basso, qualunque sia la sua grandezza.
+public record OverlayLook
+{
+    public bool Sounds { get; init; } = true;
+    public bool Keys { get; init; } = true;
+    public bool Horizontal { get; init; }
+    public double Zoom { get; init; } = 1;
+    public double Backdrop { get; init; } = 0.8;
+    public double X { get; init; }
+    public double Y { get; init; } = 0.5;
+}
+
 public class AppConfig
 {
     public List<SoundGroup> Groups { get; set; } = [];
@@ -49,12 +61,15 @@ public class AppConfig
     public Hotkey NextGroupHotkey { get; set; } = new(ModifierKeys.Alt, Key.D6);
     public Hotkey PreviousGroupHotkey { get; set; } = new(ModifierKeys.Alt, Key.Z); // lettere: i simboli cambiano posto con la lingua della tastiera
     public Hotkey StopHotkey { get; set; } = new(ModifierKeys.Alt, Key.C);
+    public Hotkey OverlayHotkey { get; set; } = new(ModifierKeys.None, Key.F8);
     public float MyVolume { get; set; } = 0.5f;
     public float FriendsVolume { get; set; } = 0.5f;
     /// Un suono nuovo si aggiunge a quelli in corso, invece di prenderne il posto.
     public bool Overlap { get; set; }
     /// Il tasto di un suono in corso lo fa ripartire, invece di fermarlo.
     public bool Restart { get; set; }
+    public bool OverlayOn { get; set; }
+    public OverlayLook OverlayLook { get; set; } = new();
     /// Vuoti finché l'utente non sceglie: fino ad allora li indovina Devices.
     public string? HeadphonesId { get; set; }
     public string? CableId { get; set; }
@@ -66,5 +81,5 @@ public class AppConfig
 
     [JsonIgnore] public SoundGroup Active => Groups[ActiveGroup];
     /// I tasti che valgono in ogni gruppo: nessun suono può averli.
-    [JsonIgnore] public Hotkey[] Reserved => [PreviousGroupHotkey, NextGroupHotkey, StopHotkey];
+    [JsonIgnore] public Hotkey[] Reserved => [PreviousGroupHotkey, NextGroupHotkey, StopHotkey, OverlayHotkey];
 }

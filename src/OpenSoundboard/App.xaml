@@ -2,7 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:OpenSoundboard"
-             ThemeMode="Dark">
+             ThemeMode="Dark" ShutdownMode="OnMainWindowClose">
     <Application.Resources>
         <!-- Ogni suono è un tasto di tastiera: ha un lato in ombra, si abbassa, e sopra porta la sua onda. -->
         <SolidColorBrush x:Key="Case" Color="#2C2560" />

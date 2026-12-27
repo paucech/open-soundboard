@@ -30,6 +30,8 @@ public partial class MainWindow : Window
     (Action Restore, Action Forget)? removed; // l'ultima cosa eliminata, finché si può annullare
     SoundItem? dragged; // il suono che si sta trascinando
     Hotkeys? hotkeys; // ha bisogno della finestra: nasce in OnSourceInitialized
+    OverlayWindow? overlay; // anche lui: la prima finestra che nasce è quella che chiude il programma
+    bool quitting;
     IReadOnlyList<Hotkey> refused = [];
     string? notice;
 
@@ -58,8 +60,18 @@ public partial class MainWindow : Window
     {
         base.OnSourceInitialized(e);
         hotkeys = new Hotkeys(new WindowInteropHelper(this).Handle);
-        Closing += (_, _) =>
+        overlay = new OverlayWindow();
+        var tray = NewTrayIcon();
+        Closing += (_, e) =>
         {
+            if (!quitting)
+            {
+                // Con la X i tasti continuano a funzionare: si chiude dall'icona vicino all'orologio.
+                e.Cancel = true;
+                Hide();
+                return;
+            }
+            tray.Dispose();
             microphone.Dispose();
             hotkeys.Dispose();
             player.Dispose();
@@ -67,9 +79,45 @@ public partial class MainWindow : Window
             ForgetRemoved();
         };
         // Spegnendo il PC, Windows può chiudere il programma prima di Closing: la voce va ridata prima di rispondergli.
-        Application.Current.SessionEnding += (_, _) => microphone.Dispose();
+        Application.Current.SessionEnding += (_, _) =>
+        {
+            quitting = true;
+            microphone.Dispose();
+        };
         Refresh();
         microphone.Start();
+    }
+
+    // --- Aperta e in background
+
+    System.Windows.Forms.NotifyIcon NewTrayIcon()
+    {
+        var menu = new System.Windows.Forms.ContextMenuStrip();
+        menu.Items.Add("Apri", null, (_, _) => Open());
+        menu.Items.Add("Mostra o nascondi l'overlay", null, (_, _) => ToggleOverlay());
+        menu.Items.Add("Chiudi del tutto", null, (_, _) => Quit());
+        var icon = new System.Windows.Forms.NotifyIcon
+        {
+            Text = "Open Soundboard", Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!), ContextMenuStrip = menu, Visible = true,
+        };
+        icon.MouseClick += (_, e) =>
+        {
+            if (e.Button == System.Windows.Forms.MouseButtons.Left) Open();
+        };
+        return icon;
+    }
+
+    public void Open()
+    {
+        Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    void Quit()
+    {
+        quitting = true;
+        Close();
     }
 
     // --- Suoni
@@ -316,6 +364,25 @@ public partial class MainWindow : Window
         ShowWarnings();
     }
 
+    void Overlay_Click(object sender, RoutedEventArgs e)
+    {
+        overlay!.Hide(); // al suo posto c'è l'anteprima
+        OpenDialog(new OverlaySettingsWindow(config));
+    }
+
+    void ToggleOverlay()
+    {
+        config.OverlayOn = !config.OverlayOn;
+        store.Save(config);
+        ShowOverlay();
+    }
+
+    void ShowOverlay()
+    {
+        if (config.OverlayOn) overlay!.Show(config.Active, config.OverlayLook);
+        else overlay!.Hide();
+    }
+
     // --- Avvisi
 
     void Window_Activated(object sender, EventArgs e) => ShowWarnings();
@@ -403,10 +470,13 @@ public partial class MainWindow : Window
         refused = hotkeys!.Replace(config.Active.Sounds
             .Where(s => s.Hotkey is not null)
             .Select(s => (s.Hotkey!.Value, (Action)(() => Play(s))))
-            .Concat([(config.PreviousGroupHotkey, () => ChangeGroup(-1)), (config.NextGroupHotkey, () => ChangeGroup(+1)), (config.StopHotkey, player.Stop)]));
+            .Concat([(config.PreviousGroupHotkey, () => ChangeGroup(-1)), (config.NextGroupHotkey, () => ChangeGroup(+1)), (config.StopHotkey, player.Stop),
+                (config.OverlayHotkey, ToggleOverlay)]));
         StopButton.ToolTip = config.StopHotkey.ToString();
+        OverlayButton.ToolTip = $"{config.OverlayHotkey} lo mostra e lo nasconde";
         ShowGroups();
         ShowSounds();
+        ShowOverlay();
     }
 
     void ShowGroups()
@@ -534,7 +604,7 @@ public partial class MainWindow : Window
     }
 
     /// «vine-boom» è il nome di un file: sul pad si legge «vine boom».
-    static string Readable(string name) => name.Contains(' ') ? name : name.Replace('-', ' ').Replace('_', ' ').Trim();
+    internal static string Readable(string name) => name.Contains(' ') ? name : name.Replace('-', ' ').Replace('_', ' ').Trim();
 
     static LinearGradientBrush NewWaveBrush()
     {

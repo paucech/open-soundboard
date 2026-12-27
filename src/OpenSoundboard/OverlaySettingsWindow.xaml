@@ -1,0 +1,52 @@
+<Window x:Class="OpenSoundboard.OverlaySettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Overlay" Width="480" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource Case}" Foreground="{StaticResource Text}" FontFamily="{StaticResource Face}" FontSize="15">
+    <Window.Resources>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{StaticResource Quiet}" />
+        </Style>
+        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="Margin" Value="0,0,0,10" />
+        </Style>
+    </Window.Resources>
+    <StackPanel Margin="24,20,24,20">
+        <CheckBox x:Name="On" Content="_Mostra l'overlay" />
+        <TextBlock x:Name="KeyHint" Style="{StaticResource Hint}" Margin="28,-4,0,16" />
+
+        <CheckBox x:Name="Sounds" Content="Con i _suoni del gruppo" />
+        <CheckBox x:Name="Keys" Content="Con i loro _tasti" IsEnabled="{Binding IsChecked, ElementName=Sounds}" />
+        <CheckBox x:Name="Horizontal" Content="In _orizzontale" />
+
+        <Grid Margin="0,8,0,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="42" />
+                <RowDefinition Height="42" />
+                <RowDefinition Height="42" />
+                <RowDefinition Height="42" />
+            </Grid.RowDefinitions>
+            <Label Content="_Grandezza" Target="{Binding ElementName=Size}" Padding="0,0,18,0" VerticalAlignment="Center" />
+            <Slider x:Name="Size" Grid.Column="1" Minimum="0.6" Maximum="2" SmallChange="0.05" LargeChange="0.2" IsMoveToPointEnabled="True" />
+            <Label Grid.Row="1" Content="S_fondo" Target="{Binding ElementName=Backdrop}" Padding="0,0,18,0" VerticalAlignment="Center" />
+            <Slider x:Name="Backdrop" Grid.Row="1" Grid.Column="1" Maximum="1" SmallChange="0.05" LargeChange="0.2" IsMoveToPointEnabled="True" />
+            <Label Grid.Row="2" Content="Sinistra o _destra" Target="{Binding ElementName=Across}" Padding="0,0,18,0" VerticalAlignment="Center" />
+            <Slider x:Name="Across" Grid.Row="2" Grid.Column="1" Maximum="1" SmallChange="0.01" LargeChange="0.1" IsMoveToPointEnabled="True" />
+            <Label Grid.Row="3" Content="Alto o _basso" Target="{Binding ElementName=Down}" Padding="0,0,18,0" VerticalAlignment="Center" />
+            <Slider x:Name="Down" Grid.Row="3" Grid.Column="1" Maximum="1" SmallChange="0.01" LargeChange="0.1" IsMoveToPointEnabled="True" />
+        </Grid>
+        <TextBlock Style="{StaticResource Hint}"
+                   Text="Lo vedi già sullo schermo: puoi anche trascinarlo. Se in gioco non compare, nelle opzioni video scegli lo schermo intero in finestra." />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button Content="Annulla" IsCancel="True" Margin="0,0,8,0" />
+            <Button x:Name="SaveButton" Content="Salva" IsDefault="True" Click="Save_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

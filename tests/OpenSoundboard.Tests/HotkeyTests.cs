@@ -14,8 +14,12 @@ public class HotkeyTests
     [InlineData(ModifierKeys.Alt, Key.Oem5, @"Alt+\")]
     [InlineData(ModifierKeys.Alt, Key.NumPad1, "Alt+Num1")]
     [InlineData(ModifierKeys.None, Key.F5, "F5")]
-    public void Si_legge_come_sulla_tastiera(ModifierKeys modifiers, Key key, string text) =>
-        Assert.Equal(text, new Hotkey(modifiers, key).ToString());
+    [InlineData(ModifierKeys.None, Key.D1, "V+1", Key.V)]
+    [InlineData(ModifierKeys.Control, Key.F5, "Ctrl+Spazio+F5", Key.Space)]
+    [InlineData(ModifierKeys.None, Key.PageDown, "Pag giù")]
+    [InlineData(ModifierKeys.None, Key.Add, "Num+")]
+    public void Si_legge_come_sulla_tastiera(ModifierKeys modifiers, Key key, string text, Key held = Key.None) =>
+        Assert.Equal(text, new Hotkey(modifiers, key, held).ToString());
 
     [Theory]
     [InlineData(ModifierKeys.Alt, 0x4001u)]
@@ -27,16 +31,29 @@ public class HotkeyTests
     [Theory]
     [InlineData(ModifierKeys.Alt, Key.D1, true)]
     [InlineData(ModifierKeys.None, Key.F5, true)]
-    [InlineData(ModifierKeys.Shift, Key.F5, true)]
-    [InlineData(ModifierKeys.None, Key.A, false)]
-    [InlineData(ModifierKeys.Shift, Key.A, false)] // bloccherebbe la A maiuscola in tutti i programmi
+    [InlineData(ModifierKeys.None, Key.A, true)]
+    [InlineData(ModifierKeys.Shift, Key.A, true)]
+    [InlineData(ModifierKeys.None, Key.D1, true, Key.V)]
+    [InlineData(ModifierKeys.None, Key.Tab, true, Key.V)]
+    [InlineData(ModifierKeys.Control, Key.Enter, true)]
+    [InlineData(ModifierKeys.None, Key.Tab, false)] // questi tre servono a girare nelle finestre
+    [InlineData(ModifierKeys.None, Key.Enter, false)]
+    [InlineData(ModifierKeys.None, Key.Escape, false)]
     [InlineData(ModifierKeys.Alt, Key.F4, false)]
+    [InlineData(ModifierKeys.Alt, Key.F4, false, Key.V)]
     [InlineData(ModifierKeys.Alt, Key.Tab, false)]
     [InlineData(ModifierKeys.Alt, Key.LeftAlt, false)]
+    [InlineData(ModifierKeys.None, Key.LeftShift, false, Key.V)]
     [InlineData(ModifierKeys.Control, Key.RightCtrl, false)]
     [InlineData(ModifierKeys.Alt, Key.None, false)]
-    public void Accetta_solo_combinazioni_che_non_disturbano(ModifierKeys modifiers, Key key, bool allowed) =>
-        Assert.Equal(allowed, new Hotkey(modifiers, key).IsAllowed);
+    public void Accetta_tutto_tranne_quello_che_serve_a_Windows(ModifierKeys modifiers, Key key, bool allowed, Key held = Key.None) =>
+        Assert.Equal(allowed, new Hotkey(modifiers, key, held).IsAllowed);
+
+    /// Windows dice il codice del tasto premuto: deve tornare proprio quello scelto.
+    [Fact]
+    public void Ogni_tasto_si_riconosce_dal_suo_codice() =>
+        Assert.All(Enum.GetValues<Key>().Where(key => new Hotkey(ModifierKeys.Alt, key).IsAllowed),
+            key => Assert.Equal(key, KeyInterop.KeyFromVirtualKey((int)new Hotkey(ModifierKeys.Alt, key).VirtualKey)));
 }
 
 /// Usa davvero RegisterHotKey, su finestre invisibili e con combinazioni che nessuno preme.
@@ -92,10 +109,134 @@ public class HotkeysTests
         Assert.Empty(hotkeys.Replace([(First, () => { }), (Second, () => { })]));
     });
 
+    // Un tasto da tenere premuto, uno che scrive e uno che scatta: nessuna tastiera ha questi tre.
+    const Key Holding = Key.F13, Typed = Key.CrSel;
+    static readonly Hotkey Chord = new(ModifierKeys.None, First.Key, Holding);
+
+    [Fact]
+    public void Con_un_tasto_tenuto_premuto_scatta_anche_camminando_o_abbassati() => OnUiThread(() =>
+    {
+        using var window = NewWindow();
+        using var hotkeys = new Hotkeys(window.Handle, key => key == Holding);
+        var pressed = 0;
+        Assert.Empty(hotkeys.Replace([(Chord, () => pressed++)]));
+        var alone = Chord with { Held = Key.None };
+
+        Assert.True(IsFree(alone)); // finché non si tiene premuto, il secondo tasto resta agli altri programmi
+        hotkeys.KeyChanged(Holding, down: true);
+        foreach (var modifiers in new[] { ModifierKeys.None, ModifierKeys.Shift, ModifierKeys.Control, ModifierKeys.Shift | ModifierKeys.Control })
+        {
+            Assert.False(IsFree(alone with { Modifiers = modifiers })); // e poi al gioco non arriva: con V+1 non si cambia arma
+            Press(window, alone with { Modifiers = modifiers });
+        }
+        Assert.Equal(4, pressed);
+
+        hotkeys.KeyChanged(Holding, down: false);
+        Assert.True(IsFree(alone));
+        Press(window, alone);
+        Assert.Equal(4, pressed);
+    });
+
+    [Fact]
+    public void Si_cambia_gruppo_senza_lasciare_il_tasto() => OnUiThread(() =>
+    {
+        using var window = NewWindow();
+        using var hotkeys = new Hotkeys(window.Handle, key => key == Holding);
+        var pressed = new List<string>();
+        hotkeys.Replace([(Chord, () => pressed.Add("vecchio"))]);
+        hotkeys.KeyChanged(Holding, down: true);
+
+        hotkeys.Replace([(Chord, () => pressed.Add("nuovo"))]);
+        Press(window, Chord);
+
+        Assert.Equal(["nuovo"], pressed);
+    });
+
+    /// Per esempio bloccando il PC con il tasto premuto: i numeri non devono restare presi.
+    [Fact]
+    public void Se_il_rilascio_si_perde_il_secondo_tasto_torna_libero() => OnUiThread(() =>
+    {
+        using var window = NewWindow();
+        using var hotkeys = new Hotkeys(window.Handle, _ => false);
+        var pressed = 0;
+        hotkeys.Replace([(Chord, () => pressed++)]);
+        hotkeys.KeyChanged(Holding, down: true);
+
+        Press(window, Chord);
+
+        Assert.Equal(1, pressed); // può anche essere stato lasciato in fretta: il suono parte
+        Assert.True(IsFree(Chord with { Held = Key.None }));
+    });
+
+    [Fact]
+    public void Un_tasto_da_solo_scatta_una_volta_e_continua_a_scrivere() => OnUiThread(() =>
+    {
+        using var window = NewWindow();
+        var down = new HashSet<Key>();
+        using var hotkeys = new Hotkeys(window.Handle, down.Contains);
+        var pressed = 0;
+        var typed = new Hotkey(ModifierKeys.None, Typed);
+        Assert.Empty(hotkeys.Replace([(typed, () => pressed++)]));
+        Assert.True(IsFree(typed)); // non è preso: arriva anche a chi sta scrivendo
+
+        void Hit()
+        {
+            hotkeys.KeyChanged(Typed, down: true);
+            hotkeys.KeyChanged(Typed, down: true); // tenuto premuto, Windows lo ripete
+            hotkeys.KeyChanged(Typed, down: false);
+        }
+        Hit();
+        Hit();
+        Assert.Equal(2, pressed);
+        down.Add(Key.LeftCtrl);
+        Hit();
+        Assert.Equal(3, pressed);
+        down.Add(Key.LeftAlt);
+        Hit();
+        Assert.Equal(3, pressed);
+    });
+
+    [Fact]
+    public void La_combinazione_vince_sul_tasto_da_solo() => OnUiThread(() =>
+    {
+        using var window = NewWindow();
+        using var hotkeys = new Hotkeys(window.Handle, key => key == Holding);
+        var pressed = new List<string>();
+        var both = new Hotkey(ModifierKeys.None, Typed, Holding);
+        hotkeys.Replace([(both with { Held = Key.None }, () => pressed.Add("solo")), (both, () => pressed.Add("insieme"))]);
+
+        hotkeys.KeyChanged(Holding, down: true);
+        hotkeys.KeyChanged(Typed, down: true);
+        Press(window, both);
+
+        Assert.Equal(["insieme"], pressed);
+    });
+
+    [Fact]
+    public void Ascolta_la_tastiera_solo_se_serve() => OnUiThread(() =>
+    {
+        using var window = NewWindow();
+        using var hotkeys = new Hotkeys(window.Handle);
+
+        hotkeys.Replace([(First, () => { })]);
+        Assert.Equal(0, Listening());
+        hotkeys.Replace([(First, () => { }), (Chord, () => { })]);
+        Assert.Equal(1, Listening());
+        hotkeys.Replace([]);
+        Assert.Equal(0, Listening());
+
+        static int Listening()
+        {
+            var count = 0u;
+            GetRegisteredRawInputDevices(0, ref count, IntPtr.Size == 8 ? 16u : 12u);
+            return (int)count;
+        }
+    });
+
     [Theory]
     [InlineData(Key.D2, ModifierKeys.Alt, "Alt+2")]
     [InlineData(Key.F9, ModifierKeys.None, "F9")]
-    [InlineData(Key.D2, ModifierKeys.None, "Alt+1")] // da solo serve per scrivere: resta quello di prima
+    [InlineData(Key.D2, ModifierKeys.None, "2")]
     [InlineData(Key.Tab, ModifierKeys.None, "Alt+1")] // deve continuare a passare al campo dopo
     public void Il_campo_prende_la_combinazione_premuta(Key key, ModifierKeys modifiers, string expected) => OnUiThread(() =>
     {
@@ -113,10 +254,29 @@ public class HotkeysTests
         Assert.Equal(expected != "Alt+1", e.Handled);
     });
 
-    sealed class FakeKeyboard(ModifierKeys modifiers) : KeyboardDevice(InputManager.Current)
+    [Fact]
+    public void Il_campo_prende_due_tasti_premuti_insieme() => OnUiThread(() =>
+    {
+        using var window = NewWindow();
+        var box = new HotkeyBox();
+        window.RootVisual = box;
+        string Hit(Key key, params Key[] down)
+        {
+            box.RaiseEvent(new KeyEventArgs(new FakeKeyboard(ModifierKeys.None, down), window, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+            return box.Text;
+        }
+
+        Assert.Equal("V", Hit(Key.V, Key.V));
+        Assert.Equal("V", Hit(Key.V, Key.V)); // tenendolo premuto si ripete
+        Assert.Equal("V+1", Hit(Key.D1, Key.V, Key.D1));
+        Assert.Equal("V+2", Hit(Key.D2, Key.V, Key.D2)); // V è ancora giù: si può cambiare idea
+        Assert.Equal("3", Hit(Key.D3, Key.D3)); // lasciato V, si riparte
+    });
+
+    sealed class FakeKeyboard(ModifierKeys modifiers, params Key[] down) : KeyboardDevice(InputManager.Current)
     {
         protected override KeyStates GetKeyStatesFromSystem(Key key) =>
-            key == Key.LeftAlt && modifiers == ModifierKeys.Alt ? KeyStates.Down : KeyStates.None;
+            key == Key.LeftAlt && modifiers == ModifierKeys.Alt || down.Contains(key) ? KeyStates.Down : KeyStates.None;
     }
 
     static HwndSource NewWindow() => new(new HwndSourceParameters("prova") { WindowStyle = 0 });
@@ -136,6 +296,9 @@ public class HotkeysTests
 
     [DllImport("user32.dll")]
     static extern bool UnregisterHotKey(nint window, int id);
+
+    [DllImport("user32.dll")]
+    static extern uint GetRegisteredRawInputDevices(nint devices, ref uint count, uint size);
 
     static void OnUiThread(Action test)
     {

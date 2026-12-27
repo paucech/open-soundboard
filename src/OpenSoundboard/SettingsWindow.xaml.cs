@@ -25,12 +25,13 @@ public partial class SettingsWindow : Window
         HeadphonesList.ItemsSource = CableList.ItemsSource = Devices.List();
         HeadphonesList.SelectedValue = headphonesId;
         CableList.SelectedValue = cableId;
-        foreach (var field in new[] { FirstField, PreviousField, NextField, StopField })
+        foreach (var field in new[] { FirstField, PreviousField, NextField, StopField, OverlayField })
             field.TextChanged += Field_Changed; // da XAML servirebbe un metodo con il tipo esatto dell'evento
         CountList.ItemsSource = Enumerable.Range(1, 12);
         CountList.SelectedItem = Math.Clamp(config.SoundsPerGroup, 1, 12);
         FirstField.Hotkey = config.FirstHotkey;
-        (PreviousField.Hotkey, NextField.Hotkey, StopField.Hotkey) = (config.PreviousGroupHotkey, config.NextGroupHotkey, config.StopHotkey);
+        (PreviousField.Hotkey, NextField.Hotkey, StopField.Hotkey, OverlayField.Hotkey) =
+            (config.PreviousGroupHotkey, config.NextGroupHotkey, config.StopHotkey, config.OverlayHotkey);
         (Overlap.IsChecked, Restart.IsChecked) = (config.Overlap, config.Restart);
         CleanMicrophone.IsEnabled = calibration is not null;
         CleanMicrophone.IsChecked = config.CleanMicrophone && calibration is not null;
@@ -61,9 +62,9 @@ public partial class SettingsWindow : Window
             ? "Hai scelto due volte la stessa uscita: o non senti tu, o non sentono gli amici."
             : "";
         if (FirstField.Hotkey is not { } first || PreviousField.Hotkey is not { } previous || NextField.Hotkey is not { } next
-            || StopField.Hotkey is not { } stop || CountList.SelectedItem is not int count) return; // si sta ancora aprendo
+            || StopField.Hotkey is not { } stop || OverlayField.Hotkey is not { } overlay || CountList.SelectedItem is not int count) return; // si sta ancora aprendo
 
-        Hotkey[] reserved = [previous, next, stop];
+        Hotkey[] reserved = [previous, next, stop, overlay];
         var keys = Library.SoundKeys(first, count, reserved);
         var firstWrong = keys.Count == count ? null
             : keys.Count == 0 ? $"Da {first} non parte nessuna fila: scegli un numero o un tasto da F1 in su."
@@ -72,7 +73,7 @@ public partial class SettingsWindow : Window
         var reservedWrong = twice is not null ? $"Hai scelto {twice.Key} per due cose diverse."
             : reserved.Where(key => !Library.IsFreeEverywhere(config, key)).Select(key => $"{key} è già il tasto di un suono.").FirstOrDefault();
         Show(FirstHint, firstWrong, $"{HotkeyBox.Help} Gli altri suoni seguono: {string.Join(", ", keys)}.".Replace("+", "\u2060+\u2060")); // a capo solo tra un tasto e l'altro
-        Show(ReservedHint, reservedWrong, "");
+        Show(ReservedHint, reservedWrong, string.Join(" ", reserved.Prepend(first).Select(key => key.Note).Where(note => note != "").Distinct()));
         SaveButton.IsEnabled = firstWrong is null && reservedWrong is null;
 
         void Show(TextBlock hint, string? wrong, string help)
@@ -186,7 +187,7 @@ public partial class SettingsWindow : Window
         if (HeadphonesList.SelectedValue is string headphones && headphones != headphonesId) config.HeadphonesId = headphones;
         if (CableList.SelectedValue is string cable && cable != cableId) config.CableId = cable;
         Library.ChangeKeys(config, FirstField.Hotkey!.Value, (int)CountList.SelectedItem,
-            PreviousField.Hotkey!.Value, NextField.Hotkey!.Value, StopField.Hotkey!.Value);
+            PreviousField.Hotkey!.Value, NextField.Hotkey!.Value, StopField.Hotkey!.Value, OverlayField.Hotkey!.Value);
         (config.Overlap, config.Restart) = (Overlap.IsChecked == true, Restart.IsChecked == true);
         config.Calibration = calibration;
         config.CleanMicrophone = CleanMicrophone.IsChecked == true;

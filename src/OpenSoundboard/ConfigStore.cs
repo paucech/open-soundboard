@@ -40,6 +40,11 @@ public class ConfigStore(string folder)
         if (config.ActiveGroup < 0 || config.ActiveGroup >= config.Groups.Count) config.ActiveGroup = 0;
         config.MyVolume = Math.Clamp(config.MyVolume, 0, 1);
         config.FriendsVolume = Math.Clamp(config.FriendsVolume, 0, 1);
+        var look = config.OverlayLook;
+        config.OverlayLook = look with
+        {
+            X = Math.Clamp(look.X, 0, 1), Y = Math.Clamp(look.Y, 0, 1), Backdrop = Math.Clamp(look.Backdrop, 0, 1), Zoom = Math.Clamp(look.Zoom, 0.6, 2),
+        };
         return (config, setAside);
     }
 

@@ -6,11 +6,18 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
     <Product>Open Soundboard</Product>
     <AssemblyTitle>Open Soundboard</AssemblyTitle>
     <Version>1.0.0</Version>
     <ApplicationIcon>OpenSoundboard.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Windows Forms serve solo per l'icona vicino all'orologio: i suoi nomi si confondono con quelli di WPF. -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="NAudio" Version="3.4.0" />

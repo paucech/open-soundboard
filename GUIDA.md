@@ -2,7 +2,9 @@
 
 ## Tutti i giorni
 
-Apri `OpenSoundboard.exe` e lasciala aperta mentre giochi. La versione portable è un file solo: mettilo dove vuoi, non c'è niente da installare. Per averla sul desktop: clic destro sul file, **Invia a > Desktop (crea collegamento)**.
+Apri `OpenSoundboard.exe` e gioca. Con la **X** la finestra sparisce ma i tasti continuano a funzionare: resta l'icona gialla vicino all'orologio, magari dentro la freccetta `^`. Un clic la riapre. Per chiuderla davvero: clic destro sull'icona, **Chiudi del tutto**.
+
+La versione portable è un file solo: mettilo dove vuoi, non c'è niente da installare. Per averla sul desktop: clic destro sul file, **Invia a > Desktop (crea collegamento)**.
 
 | Cosa vuoi fare | Come |
 |---|---|
@@ -21,11 +23,33 @@ Apri `OpenSoundboard.exe` e lasciala aperta mentre giochi. La versione portable 
 | Regolare il volume | I due cursori in basso: **Io** è quello che senti tu, **Amici** quello che sentono loro |
 | Avere più suoni con un tasto | **Impostazioni**, **Suoni con un tasto in ogni gruppo**: fino a 12. Chi non aveva un tasto lo prende da solo |
 | Cambiare la combinazione, per esempio da `Alt` a `Ctrl` | **Impostazioni**, **Tasto del primo suono**: premi quello nuovo. Gli altri suoni seguono sulla tastiera, in tutti i gruppi |
-| Cambiare i tasti dei gruppi o di **Ferma tutto** | **Impostazioni**, **Tasti** |
+| Cambiare i tasti dei gruppi, di **Ferma tutto** o dell'overlay | **Impostazioni**, **Tasti** |
+| Vedere gruppo e suoni sopra il gioco | `F8` mostra e nasconde l'overlay. Per cambiarlo: **Overlay**, in basso |
 
 I tasti valgono solo per il gruppo aperto. Con i numeri si arriva a 9 suoni, perché `Alt+6` serve a cambiare gruppo; per averne 12 parti da `F1` o `Alt+F1`, che salta `Alt+F4`. I suoni in più si lanciano con un clic. I tasti che hai scelto a mano su un singolo suono non cambiano.
 
 I suoni sono copie, in `Musica\Open Soundboard`: i tuoi file non vengono mai toccati. Per una copia di sicurezza basta copiare quella cartella.
+
+## Le scorciatoie
+
+Vanno bene quasi tutte: `Alt+1`, `F5`, un tasto da solo come `K`, o un tasto normale tenuto premuto con un altro, come `V+1`. Clicca sul campo e premi i tasti insieme. Restano fuori solo quelle che servono a Windows, come `Alt+F4` e `Alt+Tab`.
+
+- Per avere `V+1`, `V+2` e così via in tutti i gruppi: **Impostazioni**, **Tasto del primo suono**, tieni `V` e premi `1`.
+- Finché tieni `V`, il numero lo prende la soundboard: al gioco non dovrebbe arrivare, quindi non cambi arma. Funziona anche mentre cammini o stai abbassato, con `Maiusc` e `Ctrl`.
+- `V` invece al gioco arriva. **In Valorant, di base, `V` apre il microfono della squadra**: cambialo nelle opzioni del gioco, o usa un altro tasto.
+- Un tasto da solo fa partire il suono anche mentre scrivi in chat. Quelli funzione no.
+
+Open Soundboard ascolta la tastiera solo se usi scorciatoie di questo tipo, e guarda solo i loro tasti.
+
+## L'overlay
+
+Un riquadro sopra il gioco con il gruppo aperto e i suoi suoni. I clic lo attraversano. Dal pulsante **Overlay** scegli:
+
+- cosa mostrare: solo il gruppo, anche i suoni, anche i loro tasti;
+- verticale o orizzontale;
+- grandezza, sfondo e posizione. Intanto lo vedi sullo schermo, e puoi trascinarlo.
+
+È una finestra normale: non entra nel gioco e non ne legge la memoria. Per vederla, il gioco deve essere a schermo intero **in finestra** (Windowed Fullscreen). Resta sullo schermo principale. Se con l'overlay aperto il gioco ti sembra meno fluido, nascondilo con `F8`.
 
 ## Togliere i rumori dal microfono
 
@@ -45,9 +69,9 @@ Con **Toglili anche mentre parlo** spento, mentre parli passa la voce com'è, ta
 
 Per ripulire la voce serve un po' di processore. Se il gioco lo occupa tutto, Open Soundboard lascia passare la voce originale e riprova dopo una decina di secondi: gli amici ti sentono sempre, al massimo tornano i tasti. In quei momenti c'è un avviso nella finestra.
 
-Finché è accesa, la tua voce passa da Open Soundboard e arriva circa un decimo e mezzo di secondo dopo. Quando chiudi il programma torna quella normale.
+Finché è accesa, la tua voce passa da Open Soundboard e arriva circa un decimo e mezzo di secondo dopo. Quando chiudi del tutto il programma torna quella normale.
 
-In Gestione attività vedrai due Open Soundboard: la seconda ridà la voce agli amici se la prima si chiude male. Se chiudi con il microfono staccato, resta lì finché non lo ricolleghi. Per chiudere il programma usa la **X**, non Gestione attività: potrebbe fermarle tutte e due.
+In Gestione attività vedrai due Open Soundboard: la seconda ridà la voce agli amici se la prima si chiude male. Se chiudi con il microfono staccato, resta lì finché non lo ricolleghi. Per chiudere il programma usa **Chiudi del tutto**, non Gestione attività: potrebbe fermarle tutte e due.
 
 ### Se i tasti si sentono ancora troppo
 
@@ -70,12 +94,14 @@ Per tornare indietro rimetti la spunta sul tuo microfono e toglila da NVIDIA Bro
 | L'inizio dei suoni è tagliato | Su Discord disattiva la sensibilità automatica e abbassa la soglia |
 | Gli amici non sentono né te né i suoni | Su Discord il dispositivo di input deve essere **CABLE Output** |
 | Gli amici sentono i suoni ma non te | In Windows deve essere acceso **Ascolta il dispositivo**: vedi il punto 3 qui sotto. Se hai usato la pulizia della voce, guarda anche la riga dopo |
-| Non ti sentono più dopo aver usato la pulizia della voce, per esempio se il PC si è spento di colpo | Collega il microfono e apri Open Soundboard con la pulizia accesa: dopo qualche secondo ti sentono, e poi anche quando la chiudi. Se hai fretta, su Discord scegli direttamente il tuo microfono: ti sentono subito, ma senza i suoni |
+| Non ti sentono più dopo aver usato la pulizia della voce, per esempio se il PC si è spento di colpo | Collega il microfono e apri Open Soundboard con la pulizia accesa: dopo qualche secondo ti sentono, e poi anche quando la chiudi del tutto. Se hai fretta, su Discord scegli direttamente il tuo microfono: ti sentono subito, ma senza i suoni |
 | La voce non ti sembra naturale | **Impostazioni**, spegni **Toglili anche mentre parlo**: tornano i tasti, ma la voce passa com'è |
 | La pulizia taglia pezzi della tua voce, o lascia passare i tasti quando non parli | **Impostazioni**, **Calibra** di nuovo, con il microfono più vicino alla bocca e più lontano dalla tastiera |
 | Tu non senti i suoni | **Impostazioni**, **Dove senti tu**: scegli le cuffie e premi **Prova** |
 | Su un suono c'è scritto «già usato» | Quel tasto lo usa un altro programma. Clic destro, **Modifica**, e scegline un altro |
 | Con `Alt+1` cambia anche l'arma | **Impostazioni**, **Tasto del primo suono**, e prova `Alt+F1` |
+| L'overlay non si vede in gioco | Nelle opzioni video del gioco scegli lo schermo intero in finestra |
+| `V+1` non parte in un programma aperto come amministratore | Windows non fa sentire quei tasti agli altri programmi: lì usa `Alt+1` o un tasto funzione |
 
 ## Da fare una volta sola
 
