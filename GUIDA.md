@@ -8,10 +8,14 @@ Apri `pubblicato\Soundboard.exe` e lasciala aperta mentre giochi. Per averla sul
 |---|---|
 | Aggiungere un suono | Trascina il file nella finestra, o fai clic sul riquadro tratteggiato. Vanno bene MP3, WAV, M4A e MP4. Se dura più di 10 secondi scegli subito quale pezzo usare |
 | Lanciarlo | Premi il suo tasto, da `Alt+1` in poi, o fai clic. Lo stesso tasto lo ferma, un altro suono prende il suo posto |
+| Sentire più suoni insieme | **Impostazioni**, **Suoni sovrapposti**: fino a 8, poi si ferma il più vecchio |
+| Rilanciare un suono mentre va | **Impostazioni**, **Ri-attivazione immediata**: riparte da capo. Con i suoni sovrapposti accesi si somma a se stesso |
+| Fermare tutto | **Ferma tutto**, in basso |
 | Passare al gruppo dopo | `Alt+6`. Il nome del gruppo lo senti solo tu |
 | Cambiare nome, colore, emoji o tasto | Clic destro sul suono, **Modifica** |
 | Usare un altro pezzo del file | Clic destro sul suono, **Taglia** |
-| Spostare o eliminare un suono | Clic destro sul suono |
+| Spostare un suono | Clic destro sul suono |
+| Eliminare un suono | Passaci sopra col mouse e premi la **X**. Hai 10 secondi per ripensarci: **Annulla**, o `Ctrl+Z` |
 | Creare un gruppo | **+ gruppo**. Per rinominarlo, spostarlo o eliminarlo: clic destro |
 | Regolare il volume | I due cursori in basso: **Io** è quello che senti tu, **Amici** quello che sentono loro |
 | Avere più suoni con un tasto | **Impostazioni**, **Suoni con un tasto in ogni gruppo**: fino a 12. Chi non aveva un tasto lo prende da solo |
@@ -22,13 +26,13 @@ I tasti valgono solo per il gruppo aperto. Con i numeri si arriva a 9 suoni, per
 
 I suoni sono copie, in `Musica\Soundboard`: i tuoi file non vengono mai toccati. Per una copia di sicurezza basta copiare quella cartella.
 
-## Togliere i rumori dalla tua voce
+## Togliere i rumori quando non parli
 
-Quando non parli, ventola, fruscio e tasti spariscono. Mentre parli si abbassano soltanto: un tasto battuto forte si può sentire sotto la voce. I suoni della Soundboard restano come sono.
+Quando non parli il microfono tace: ventola, fruscio e tasti spariscono. Quando parli passa la tua voce com'è, naturale, e con lei anche i tasti che batti in quel momento. I suoni della Soundboard restano come sono.
 
 La pulizia va calibrata sul tuo microfono, una volta sola:
 
-1. Apri **Impostazioni** e premi **Calibra**, accanto a **Togli i rumori dalla mia voce**.
+1. Apri **Impostazioni** e premi **Calibra**, accanto a **Togli i rumori quando non parlo**.
 2. Per 20 secondi **non parlare**: scrivi, clicca e muovi il mouse come in partita, con la ventola accesa.
 3. Per altri 10 secondi **parla** come in partita, senza scrivere.
 4. Riascolti il risultato, prima com'era e poi ripulito. Lo senti solo tu, poi la registrazione viene cancellata.
@@ -39,6 +43,17 @@ Rifallo se cambi microfono, lo sposti o ne cambi il volume in Windows. Se parli 
 Finché è accesa, la tua voce passa da Soundboard e arriva circa un decimo e mezzo di secondo dopo. Quando chiudi il programma torna quella normale.
 
 In Gestione attività vedrai due Soundboard: la seconda ridà la voce agli amici se la prima si chiude male. Se chiudi con il microfono staccato, resta lì finché non lo ricolleghi. Per chiudere il programma usa la **X**, non Gestione attività: potrebbe fermarle tutte e due.
+
+### Se vuoi togliere i tasti anche mentre parli
+
+Serve un programma più potente. Con la tua RTX c'è **NVIDIA Broadcast**, che lavora sulla scheda video. Non l'ho provato su questo PC, e in gioco può costare qualche FPS.
+
+1. Scaricalo da <https://www.nvidia.com/broadcast-app> e installalo. Come microfono scegli il TONOR, e come effetto solo la rimozione del rumore.
+2. In `mmsys.cpl`, scheda **Registrazione**, apri il TONOR e togli la spunta da **Ascolta il dispositivo**.
+3. Apri il microfono **NVIDIA Broadcast** e accendi lì **Ascolta il dispositivo**, verso **CABLE Input**.
+4. In Soundboard lascia spenta la pulizia: ci pensa Broadcast. I suoni non ci passano, quindi restano interi.
+
+Per tornare indietro rimetti la spunta sul TONOR e toglila da NVIDIA Broadcast.
 
 ## Se qualcosa non va
 

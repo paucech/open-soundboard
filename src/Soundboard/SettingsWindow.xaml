@@ -6,8 +6,8 @@
         Background="{StaticResource Case}" Foreground="{StaticResource Text}" FontFamily="{StaticResource Face}" FontSize="15">
     <Window.Resources>
         <Style x:Key="Section" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="20" />
-            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontFamily" Value="{StaticResource Loud}" />
+            <Setter Property="FontSize" Value="23" />
         </Style>
         <Style x:Key="Hint" TargetType="TextBlock">
             <Setter Property="FontSize" Value="14" />
@@ -47,6 +47,12 @@
                 <TextBlock Style="{StaticResource Hint}"
                            Text="Questa prova la sentono solo gli amici in chiamata. Se non arriva, spegni la riduzione del rumore di Discord: Krisp cancella i suoni." />
                 <TextBlock x:Name="Problem" Style="{StaticResource Hint}" Foreground="{StaticResource Wrong}" AutomationProperties.LiveSetting="Assertive" />
+
+                <TextBlock Text="Suoni" Style="{StaticResource Section}" Margin="0,14,0,12" />
+                <CheckBox x:Name="Overlap" Content="Suoni _sovrapposti" />
+                <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,10" Text="Un suono nuovo si aggiunge a quello in corso, invece di fermarlo." />
+                <CheckBox x:Name="Restart" Content="Ri-attivazione _immediata" />
+                <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0" Text="Se ripremi il tasto il suono riparte, invece di fermarsi. Per fermarlo c'è Ferma tutto." />
             </StackPanel>
 
             <StackPanel Grid.Column="2">
@@ -66,7 +72,7 @@
                 <DockPanel>
                     <Button x:Name="CalibrateButton" DockPanel.Dock="Right" Content="Calibra" Margin="8,0,0,0" Click="Calibrate_Click"
                             AutomationProperties.Name="Calibra la pulizia della voce" />
-                    <CheckBox x:Name="CleanMicrophone" Content="Togli i _rumori dalla mia voce" VerticalAlignment="Center" />
+                    <CheckBox x:Name="CleanMicrophone" Content="Togli i _rumori quando non parlo" VerticalAlignment="Center" />
                 </DockPanel>
                 <TextBlock x:Name="MicrophoneHint" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite" />
             </StackPanel>

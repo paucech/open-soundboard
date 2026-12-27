@@ -52,6 +52,16 @@ public class NoiseFilterTests
         Assert.InRange(silent.Count(s => s != 0) / (double)silent.Count, 0, 0.05);
     }
 
+    /// RNNoise toglie gli acuti alle voci vere, e a quella finta di queste prove no: conta solo che passi l'originale.
+    [Fact]
+    public void La_voce_che_passa_è_quella_originale()
+    {
+        var heard = Voices.Mix(Voices.Speech, Voices.Hiss(-50));
+        var passed = NoiseFilter.Clean(heard, Usual).Zip(heard).Where(s => s.First != 0).ToList();
+        Assert.True(passed.Count > 2 * NoiseFilter.Rate);
+        Assert.InRange(passed.Count(s => Math.Abs(s.First - s.Second) < 1e-6) / (double)passed.Count, 0.9, 1); // il resto sfuma
+    }
+
     /// «Sono», «sito», «sinistra»: la S somiglia a un fruscio, ma deve arrivare.
     [Fact]
     public void La_S_iniziale_non_si_perde()

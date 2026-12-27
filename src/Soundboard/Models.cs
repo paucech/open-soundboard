@@ -14,6 +14,10 @@ public static class Palette
     ];
 
     public static Brush Brush(string color) => (Brush)new BrushConverter().ConvertFromString(color)!;
+
+    /// Lo stesso colore in ombra, per il lato del tasto.
+    public static Brush Side(string color) =>
+        new SolidColorBrush(Color.Multiply((Color)ColorConverter.ConvertFromString(color), 0.62f) with { A = 255 });
 }
 
 public class SoundItem
@@ -45,6 +49,10 @@ public class AppConfig
     public Hotkey NextGroupHotkey { get; set; } = new(ModifierKeys.Alt, Key.D6);
     public float MyVolume { get; set; } = 0.5f;
     public float FriendsVolume { get; set; } = 0.5f;
+    /// Un suono nuovo si aggiunge a quelli in corso, invece di prenderne il posto.
+    public bool Overlap { get; set; }
+    /// Il tasto di un suono in corso lo fa ripartire, invece di fermarlo.
+    public bool Restart { get; set; }
     /// Vuoti finché l'utente non sceglie: fino ad allora li indovina Devices.
     public string? HeadphonesId { get; set; }
     public string? CableId { get; set; }

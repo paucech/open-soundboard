@@ -31,6 +31,7 @@ public partial class SettingsWindow : Window
         CountList.SelectedItem = Math.Clamp(config.SoundsPerGroup, 1, 12);
         FirstField.Hotkey = config.FirstHotkey;
         NextField.Hotkey = config.NextGroupHotkey;
+        (Overlap.IsChecked, Restart.IsChecked) = (config.Overlap, config.Restart);
         CleanMicrophone.IsEnabled = calibration is not null;
         CleanMicrophone.IsChecked = config.CleanMicrophone && calibration is not null;
         MicrophoneHint.Text = calibration is null
@@ -67,7 +68,7 @@ public partial class SettingsWindow : Window
         var nextWrong = next == first ? $"{next} è già il tasto del primo suono."
             : Library.IsFreeForNextGroup(config, next) ? null
             : $"{next} è già il tasto di un suono.";
-        Show(FirstHint, firstWrong, $"{HotkeyBox.Help} Gli altri suoni seguono: {string.Join(", ", keys)}.");
+        Show(FirstHint, firstWrong, $"{HotkeyBox.Help} Gli altri suoni seguono: {string.Join(", ", keys)}.".Replace("+", "\u2060+\u2060")); // a capo solo tra un tasto e l'altro
         Show(NextHint, nextWrong, "");
         SaveButton.IsEnabled = firstWrong is null && nextWrong is null;
 
@@ -178,6 +179,7 @@ public partial class SettingsWindow : Window
         if (HeadphonesList.SelectedValue is string headphones && headphones != headphonesId) config.HeadphonesId = headphones;
         if (CableList.SelectedValue is string cable && cable != cableId) config.CableId = cable;
         Library.ChangeKeys(config, FirstField.Hotkey!.Value, (int)CountList.SelectedItem, NextField.Hotkey!.Value);
+        (config.Overlap, config.Restart) = (Overlap.IsChecked == true, Restart.IsChecked == true);
         config.Calibration = calibration;
         config.CleanMicrophone = CleanMicrophone.IsChecked == true;
         DialogResult = true;

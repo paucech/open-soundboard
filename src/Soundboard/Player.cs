@@ -4,10 +4,14 @@ namespace Soundboard;
 
 public enum Output { Headphones, Friends }
 
-/// Riproduce un suono alla volta su due uscite indipendenti: se una manca, l'altra funziona lo stesso.
+/// Riproduce i suoni su due uscite indipendenti: se una manca, l'altra funziona lo stesso.
 public sealed class Player(Func<string, IWavePlayer> open) : IDisposable
 {
-    sealed record Channel(Output Output, IWavePlayer Device, AudioFileReader Reader) : IDisposable
+    /// Quanti suoni insieme, al massimo: ognuno apre due uscite audio.
+    public const int Most = 8;
+
+    /// Turn dice a quale lancio appartiene: lo stesso suono può esserci due volte.
+    sealed record Channel(Guid Sound, int Turn, Output Output, IWavePlayer Device, AudioFileReader Reader) : IDisposable
     {
         public void Dispose()
         {
@@ -17,40 +21,54 @@ public sealed class Player(Func<string, IWavePlayer> open) : IDisposable
     }
 
     readonly List<Channel> channels = [];
+    int turn;
 
     public string? HeadphonesId { get; set; }
     public string? CableId { get; set; }
     public float MyVolume { get; set { field = value; ApplyVolumes(); } } = 0.5f;
     public float FriendsVolume { get; set { field = value; ApplyVolumes(); } } = 0.5f;
-    public Guid? PlayingId { get; private set; }
+    /// Un suono nuovo si aggiunge a quelli in corso, invece di prenderne il posto.
+    public bool Overlap { get; set; }
+    /// Un suono in corso, rilanciato, riparte invece di fermarsi.
+    public bool Restart { get; set; }
+    public IReadOnlyCollection<Guid> Playing => [.. channels.Select(c => c.Sound).Distinct()];
 
     public event Action? PlayingChanged;
     public event Action<Output, string>? OutputFailed;
 
-    /// Lancia il suono al posto di quello in corso; se è già lui in corso, lo ferma.
+    /// Lancia il suono; se è già in corso lo ferma, o lo rilancia con Restart.
     public void Toggle(Guid id, string wavPath)
     {
-        var wasPlaying = PlayingId == id;
-        Stop();
-        if (wasPlaying) return;
+        if (!Restart && Playing.Contains(id))
+        {
+            Stop(id);
+            return;
+        }
+        if (!Overlap) Stop();
+        else if (channels.Select(c => c.Turn).Distinct().Count() >= Most) Stop(channels[0].Turn);
 
-        Start(Output.Headphones, HeadphonesId, wavPath);
-        Start(Output.Friends, CableId, wavPath);
-        if (channels.Count > 0) SetPlaying(id);
+        turn++;
+        Start(id, Output.Headphones, HeadphonesId, wavPath);
+        Start(id, Output.Friends, CableId, wavPath);
+        PlayingChanged?.Invoke();
     }
 
-    public void Stop()
+    public void Stop() => Stop([.. channels]);
+    public void Stop(Guid id) => Stop([.. channels.Where(c => c.Sound == id)]);
+    void Stop(int oldest) => Stop([.. channels.Where(c => c.Turn == oldest)]);
+
+    void Stop(Channel[] old)
     {
-        // Svuotata prima di chiudere: la fine di questi canali non deve più toccare il suono successivo.
-        var old = channels.ToArray();
-        channels.Clear();
+        if (old.Length == 0) return;
+        // Tolti prima di chiudere: la fine di questi canali non deve più toccare gli altri.
+        channels.RemoveAll(old.Contains);
         foreach (var channel in old) channel.Dispose();
-        SetPlaying(null);
+        PlayingChanged?.Invoke();
     }
 
     public void Dispose() => Stop();
 
-    void Start(Output output, string? deviceId, string wavPath)
+    void Start(Guid id, Output output, string? deviceId, string wavPath)
     {
         if (deviceId is null)
         {
@@ -65,7 +83,7 @@ public sealed class Player(Func<string, IWavePlayer> open) : IDisposable
             reader = new AudioFileReader(wavPath) { Volume = VolumeOf(output) };
             device = open(deviceId);
             device.Init(reader);
-            var channel = new Channel(output, device, reader);
+            var channel = new Channel(id, turn, output, device, reader);
             device.PlaybackStopped += (_, e) => Ended(channel, e.Exception);
             device.Play();
             channels.Add(channel);
@@ -83,14 +101,7 @@ public sealed class Player(Func<string, IWavePlayer> open) : IDisposable
         if (!channels.Remove(channel)) return;
         channel.Dispose();
         if (error is not null) OutputFailed?.Invoke(channel.Output, error.Message);
-        if (channels.Count == 0) SetPlaying(null);
-    }
-
-    void SetPlaying(Guid? id)
-    {
-        if (PlayingId == id) return;
-        PlayingId = id;
-        PlayingChanged?.Invoke();
+        if (!Playing.Contains(channel.Sound)) PlayingChanged?.Invoke();
     }
 
     void ApplyVolumes()

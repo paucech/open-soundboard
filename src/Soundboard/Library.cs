@@ -61,6 +61,14 @@ public static class Library
         to.Sounds.Add(item);
     }
 
+    /// Rimette un suono eliminato dov'era. Se intanto il suo tasto è stato preso, ne riceve un altro.
+    public static void RestoreSound(AppConfig config, SoundItem item, SoundGroup group, int index)
+    {
+        if (item.Hotkey is { } hotkey && !IsFree(config, group, hotkey, except: null))
+            item.Hotkey = FirstFreeHotkey(config, group);
+        group.Sounds.Insert(Math.Min(index, group.Sounds.Count), item);
+    }
+
     public static void MoveGroup(AppConfig config, int index, int delta)
     {
         var target = index + delta;

@@ -5,12 +5,14 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using Microsoft.Win32;
 
 namespace Soundboard;
 
-/// Quello che si legge su un pad.
-public record PadView(string? Emoji, string Name, string Key, bool KeyRefused);
+/// Quello che si vede su un pad. WaveBrush riempie l'onda mentre il suono va.
+public record PadView(string? Emoji, string Name, string Key, bool KeyRefused, Geometry? Wave, LinearGradientBrush WaveBrush);
 
 public partial class MainWindow : Window
 {
@@ -22,6 +24,10 @@ public partial class MainWindow : Window
     readonly Microphone microphone = new(Devices.ListenedMicrophone, Devices.MuteListened, Devices.Capture, Devices.Open);
     string? guarded; // l'uscita su cui la guardia ridarà la voce
     readonly Dictionary<Guid, Button> pads = [];
+    readonly Dictionary<Guid, Geometry> waves = [];
+    readonly Dictionary<Guid, DateTime> started = [];
+    readonly DispatcherTimer undoTime = new() { Interval = TimeSpan.FromSeconds(10) };
+    (Action Restore, Action Forget)? removed; // l'ultima cosa eliminata, finché si può annullare
     Hotkeys? hotkeys; // ha bisogno della finestra: nasce in OnSourceInitialized
     IReadOnlyList<Hotkey> refused = [];
     string? notice;
@@ -41,6 +47,7 @@ public partial class MainWindow : Window
         MySlider.Value = player.MyVolume = config.MyVolume;
         FriendsSlider.Value = player.FriendsVolume = config.FriendsVolume;
         player.PlayingChanged += ShowPlaying;
+        undoTime.Tick += (_, _) => ForgetRemoved();
         player.OutputFailed += OutputFailed;
         microphone.ProblemChanged += () => Dispatcher.BeginInvoke(ShowWarnings);
         Warn(setAside is null ? null : $"Le impostazioni erano rovinate e sono ripartite da zero. Il vecchio file è {setAside}");
@@ -56,6 +63,7 @@ public partial class MainWindow : Window
             hotkeys.Dispose();
             player.Dispose();
             voice.Dispose();
+            ForgetRemoved();
         };
         // Spegnendo il PC, Windows può chiudere il programma prima di Closing: la voce va ridata prima di rispondergli.
         Application.Current.SessionEnding += (_, _) => microphone.Dispose();
@@ -70,7 +78,11 @@ public partial class MainWindow : Window
         if (notice is not null) Warn(null);
         FindOutputs();
         var path = import.ReadyPath(item);
-        if (File.Exists(path)) player.Toggle(item.Id, path);
+        if (File.Exists(path))
+        {
+            started[item.Id] = DateTime.UtcNow;
+            player.Toggle(item.Id, path);
+        }
         else Warn($"Manca il file di «{item.Name}»: eliminalo e aggiungilo di nuovo.");
     }
 
@@ -119,7 +131,11 @@ public partial class MainWindow : Window
 
     void TrimSound(SoundItem item)
     {
-        if (File.Exists(import.OriginalPath(item))) Trim(item);
+        if (File.Exists(import.OriginalPath(item)))
+        {
+            waves.Remove(item.Id);
+            Trim(item);
+        }
         else Warn($"Manca il file originale di «{item.Name}»: per tagliarlo eliminalo e aggiungilo di nuovo.");
     }
 
@@ -133,12 +149,49 @@ public partial class MainWindow : Window
 
     void DeleteSound(SoundGroup group, SoundItem item)
     {
-        if (!Confirm($"Eliminare «{item.Name}»?")) return;
-        if (player.PlayingId == item.Id) player.Stop();
+        player.Stop(item.Id);
+        var index = group.Sounds.IndexOf(item);
         group.Sounds.Remove(item);
         Changed();
-        import.Delete(item);
+        Removed(item.Name, () => Library.RestoreSound(config, item, group, index), () => import.Delete(item));
     }
+
+    /// Niente domande: per qualche secondo si può annullare, e i file spariscono solo dopo.
+    void Removed(string name, Action restore, Action forget)
+    {
+        ForgetRemoved();
+        removed = (restore, forget);
+        RemovedText.Text = $"«{name}» eliminato";
+        RemovedBar.Visibility = Visibility.Visible;
+        undoTime.Start();
+    }
+
+    void ForgetRemoved() => EndRemoved()?.Forget();
+
+    void Undo_Click(object sender, RoutedEventArgs e) => Undo();
+
+    void Undo()
+    {
+        if (EndRemoved() is not { } last) return;
+        last.Restore();
+        Changed();
+    }
+
+    (Action Restore, Action Forget)? EndRemoved()
+    {
+        var last = removed;
+        removed = null;
+        undoTime.Stop();
+        RemovedBar.Visibility = Visibility.Collapsed;
+        return last;
+    }
+
+    void Window_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Z && e.KeyboardDevice.Modifiers == ModifierKeys.Control) Undo();
+    }
+
+    void Stop_Click(object sender, RoutedEventArgs e) => player.Stop();
 
     void Window_DragOver(object sender, DragEventArgs e)
     {
@@ -200,22 +253,15 @@ public partial class MainWindow : Window
     void DeleteGroup(int index)
     {
         var group = config.Groups[index];
-        var content = group.Sounds.Count switch
-        {
-            0 => "È vuoto.",
-            1 => "Perderai il suono che contiene.",
-            var count => $"Perderai i {count} suoni che contiene.",
-        };
-        if (!Confirm($"Eliminare il gruppo «{group.Name}»? {content}")) return;
-
         player.Stop();
         Library.DeleteGroup(config, index);
         Changed();
-        group.Sounds.ForEach(import.Delete);
+        Removed(group.Name, () =>
+        {
+            config.ActiveGroup = Math.Min(index, config.Groups.Count);
+            config.Groups.Insert(config.ActiveGroup, group);
+        }, () => group.Sounds.ForEach(import.Delete));
     }
-
-    bool Confirm(string question) => MessageBox.Show(this, question + "\n\nI tuoi file originali non vengono toccati.", "Soundboard",
-        MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
 
     // --- Volumi e impostazioni
 
@@ -234,6 +280,7 @@ public partial class MainWindow : Window
 
     void Settings_Click(object sender, RoutedEventArgs e)
     {
+        ForgetRemoved(); // qui i tasti cambiano, e chi è già eliminato resterebbe con i vecchi
         OpenDialog(new SettingsWindow(config, player.HeadphonesId, player.CableId));
         ShowWarnings();
     }
@@ -320,6 +367,7 @@ public partial class MainWindow : Window
 
     void Refresh()
     {
+        (player.Overlap, player.Restart) = (config.Overlap, config.Restart);
         refused = hotkeys!.Replace(config.Active.Sounds
             .Where(s => s.Hotkey is not null)
             .Select(s => (s.Hotkey!.Value, (Action)(() => Play(s))))
@@ -347,7 +395,7 @@ public partial class MainWindow : Window
                         Entry("Rinomina…", () => RenameGroup(group)),
                         Entry("Sposta a sinistra", () => MoveGroup(index, -1), index > 0),
                         Entry("Sposta a destra", () => MoveGroup(index, +1), index < config.Groups.Count - 1),
-                        Entry("Elimina…", () => DeleteGroup(index), config.Groups.Count > 1),
+                        Entry("Elimina", () => DeleteGroup(index), config.Groups.Count > 1),
                     },
                 },
             };
@@ -356,7 +404,8 @@ public partial class MainWindow : Window
             if (hadFocus && index == config.ActiveGroup) tab.Focus();
         }
 
-        var add = new Button { Style = (Style)FindResource("GroupTab"), Content = "+ gruppo" };
+        var add = new Button { Style = (Style)FindResource("GroupTab"), Content = "+", ToolTip = "Nuovo gruppo" };
+        AutomationProperties.SetName(add, "Nuovo gruppo");
         add.Click += NewGroup_Click;
         GroupsPanel.Children.Add(add);
 
@@ -383,7 +432,10 @@ public partial class MainWindow : Window
             {
                 Style = (Style)FindResource("Pad"),
                 Background = Palette.Brush(item.Color),
-                Content = new PadView(item.Emoji, item.Name, item.Hotkey + (isRefused ? " già usato" : ""), isRefused),
+                BorderBrush = Palette.Side(item.Color),
+                ToolTip = item.Name,
+                Content = new PadView(item.Emoji, Readable(item.Name), item.Hotkey + (isRefused ? " già usato" : ""), isRefused,
+                    waves.GetValueOrDefault(item.Id), NewWaveBrush()),
                 ContextMenu = new ContextMenu
                 {
                     Items =
@@ -391,14 +443,23 @@ public partial class MainWindow : Window
                         Entry("Modifica…", () => EditSound(group, item)),
                         Entry("Taglia…", () => TrimSound(item)),
                         move,
-                        Entry("Elimina…", () => DeleteSound(group, item)),
+                        Entry("Elimina", () => DeleteSound(group, item)),
                     },
                 },
             };
             AutomationProperties.SetName(pad, $"{item.Name} {item.Hotkey}");
-            pad.Click += (_, _) => Play(item);
+            pad.Click += (_, e) =>
+            {
+                if (e.OriginalSource == pad) Play(item);
+                else DeleteSound(group, item); // la X che compare sul pad
+            };
+            pad.KeyDown += (_, e) =>
+            {
+                if (e.Key == Key.Delete) DeleteSound(group, item);
+            };
             pads[item.Id] = pad;
             SoundsPanel.Children.Add(pad);
+            if (!waves.ContainsKey(item.Id)) DrawWave(item);
         }
 
         var tile = new Button { Style = (Style)FindResource("DropTile"), Content = "Trascina qui un file, o fai clic per sceglierlo" };
@@ -409,12 +470,63 @@ public partial class MainWindow : Window
 
     void ShowPlaying()
     {
+        var playing = player.Playing;
         foreach (var (id, pad) in pads)
         {
-            var playing = id == player.PlayingId;
-            pad.Tag = playing ? "playing" : null;
-            AutomationProperties.SetItemStatus(pad, playing ? "in riproduzione" : "");
+            var isPlaying = playing.Contains(id);
+            pad.Tag = isPlaying ? "playing" : null;
+            AutomationProperties.SetItemStatus(pad, isPlaying ? "in riproduzione" : "");
+            FillWave(id, isPlaying);
         }
+        StopButton.IsEnabled = playing.Count > 0;
+    }
+
+    /// «vine-boom» è il nome di un file: sul pad si legge «vine boom».
+    static string Readable(string name) => name.Contains(' ') ? name : name.Replace('-', ' ').Replace('_', ' ').Trim();
+
+    static LinearGradientBrush NewWaveBrush()
+    {
+        var ink = (Color)ColorConverter.ConvertFromString("#1D1926");
+        return new LinearGradientBrush([new GradientStop(ink, 0), new GradientStop(ink with { A = 90 }, 0)], 0);
+    }
+
+    /// L'onda si legge dal file: non deve far aspettare un cambio di gruppo in partita.
+    async void DrawWave(SoundItem item)
+    {
+        var path = import.ReadyPath(item);
+        if (await Task.Run(() => Wave(path)) is not { } wave) return;
+        waves[item.Id] = wave;
+        if (pads.TryGetValue(item.Id, out var pad)) pad.Content = (PadView)pad.Content with { Wave = wave };
+    }
+
+    static Geometry? Wave(string path)
+    {
+        const int Bars = 14;
+        try
+        {
+            var peaks = AudioImport.Peaks(path, Bars);
+            var top = Math.Max(0.01, peaks.Max());
+            var lines = peaks.Select((peak, i) => FormattableString.Invariant($"M{i},{-Math.Max(0.05, peak / top):0.###}V{Math.Max(0.05, peak / top):0.###}"));
+            var wave = Geometry.Parse(string.Concat(lines));
+            wave.Freeze();
+            return wave;
+        }
+        catch (Exception)
+        {
+            return null; // un file che manca o è rovinato si scopre lanciandolo, con il suo avviso
+        }
+    }
+
+    void FillWave(Guid id, bool isPlaying)
+    {
+        DoubleAnimation? fill = null;
+        if (isPlaying && config.Active.Sounds.Find(s => s.Id == id) is { } item && started.TryGetValue(id, out var start))
+        {
+            var length = Math.Max(0.01, item.EndSeconds - item.StartSeconds);
+            var gone = Math.Clamp((DateTime.UtcNow - start).TotalSeconds / length, 0, 1);
+            fill = new DoubleAnimation(gone, 1, TimeSpan.FromSeconds(length * (1 - gone)));
+        }
+        foreach (var stop in ((PadView)pads[id].Content).WaveBrush.GradientStops) stop.BeginAnimation(GradientStop.OffsetProperty, fill);
     }
 
     static MenuItem Entry(string text, Action run, bool enabled = true)

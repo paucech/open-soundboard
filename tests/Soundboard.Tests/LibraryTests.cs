@@ -160,6 +160,26 @@ public class LibraryTests
     }
 
     [Fact]
+    public void Un_suono_eliminato_torna_al_suo_posto()
+    {
+        var (first, second, third) = (Sound(Alt(1)), Sound(Alt(2)), Sound(Alt(3)));
+        var group = Group("a", first, second, third);
+        var config = Config(group);
+
+        group.Sounds.Remove(second);
+        Library.RestoreSound(config, second, group, 1);
+        Assert.Equal([first, second, third], group.Sounds);
+        Assert.Equal(Alt(2), second.Hotkey);
+
+        // Intanto un altro ha preso il suo tasto, e gli altri non ci sono più.
+        group.Sounds.Clear();
+        group.Sounds.Add(Sound(Alt(3)));
+        Library.RestoreSound(config, third, group, 2);
+        Assert.Same(third, group.Sounds[1]);
+        Assert.Equal(Alt(1), third.Hotkey);
+    }
+
+    [Fact]
     public void Spostando_un_gruppo_resta_attivo_lo_stesso_gruppo()
     {
         var config = Config(Group("a"), Group("b"), Group("c"));

@@ -45,7 +45,7 @@ public sealed class PlayerTests : IDisposable
 
         Assert.Equal(["cuffie", "cavo"], opened.Select(o => o.Device));
         Assert.All(opened, o => Assert.Equal(PlaybackState.Playing, o.Output.PlaybackState));
-        Assert.Equal(A, player.PlayingId);
+        Assert.Equal([A], player.Playing);
         Assert.Empty(failed);
     }
 
@@ -57,7 +57,7 @@ public sealed class PlayerTests : IDisposable
 
         Assert.Equal(2, opened.Count);
         Assert.All(opened, o => Assert.Equal(PlaybackState.Stopped, o.Output.PlaybackState));
-        Assert.Null(player.PlayingId);
+        Assert.Empty(player.Playing);
     }
 
     [Fact]
@@ -68,7 +68,69 @@ public sealed class PlayerTests : IDisposable
 
         Assert.All(opened.Take(2), o => Assert.Equal(PlaybackState.Stopped, o.Output.PlaybackState));
         Assert.All(opened.Skip(2), o => Assert.Equal(PlaybackState.Playing, o.Output.PlaybackState));
-        Assert.Equal(B, player.PlayingId);
+        Assert.Equal([B], player.Playing);
+    }
+
+    [Fact]
+    public void Sovrapposti_si_sentono_insieme_e_si_fermano_uno_alla_volta()
+    {
+        player.Overlap = true;
+        player.Toggle(A, wav);
+        player.Toggle(B, wav);
+        Assert.All(opened, o => Assert.Equal(PlaybackState.Playing, o.Output.PlaybackState));
+        Assert.Equal([A, B], player.Playing.Order(Comparer<Guid>.Create((x, y) => x == A ? -1 : 1)));
+
+        player.Toggle(A, wav); // di nuovo il primo: si ferma solo lui
+        Assert.Equal(4, opened.Count);
+        Assert.Equal([B], player.Playing);
+        Assert.All(opened.Skip(2), o => Assert.Equal(PlaybackState.Playing, o.Output.PlaybackState));
+
+        player.Stop();
+        Assert.Empty(player.Playing);
+    }
+
+    [Fact]
+    public void Riattivato_riparte_dall_inizio()
+    {
+        var changes = 0;
+        player.Restart = true;
+        player.PlayingChanged += () => changes++;
+        player.Toggle(A, wav);
+        player.Toggle(A, wav);
+
+        Assert.All(opened.Take(2), o => Assert.Equal(PlaybackState.Stopped, o.Output.PlaybackState));
+        Assert.All(opened.Skip(2), o => Assert.Equal(PlaybackState.Playing, o.Output.PlaybackState));
+        Assert.Equal([A], player.Playing);
+        Assert.True(changes >= 2); // la finestra deve far ripartire anche la barra
+    }
+
+    [Fact]
+    public void Sovrapposto_e_riattivato_si_somma_a_se_stesso()
+    {
+        (player.Overlap, player.Restart) = (true, true);
+        player.Toggle(A, wav);
+        player.Toggle(A, wav);
+
+        Assert.Equal(4, opened.Count);
+        Assert.All(opened, o => Assert.Equal(PlaybackState.Playing, o.Output.PlaybackState));
+        opened[0].Output.Finish();
+        opened[1].Output.Finish();
+        Assert.Equal([A], player.Playing); // il secondo suona ancora
+        opened[2].Output.Finish();
+        opened[3].Output.Finish();
+        Assert.Empty(player.Playing);
+    }
+
+    /// Ogni suono apre due uscite audio: tenendo premuto un tasto non devono crescere senza fine.
+    [Fact]
+    public void Troppi_insieme_si_ferma_il_più_vecchio()
+    {
+        (player.Overlap, player.Restart) = (true, true);
+        for (var i = 0; i < 20; i++) player.Toggle(A, wav);
+
+        Assert.Equal(2 * Player.Most, opened.Count(o => o.Output.PlaybackState == PlaybackState.Playing));
+        Assert.Equal(PlaybackState.Playing, opened[^1].Output.PlaybackState);
+        Assert.Equal(PlaybackState.Stopped, opened[0].Output.PlaybackState);
     }
 
     [Fact]
@@ -80,7 +142,7 @@ public sealed class PlayerTests : IDisposable
         opened[0].Output.Finish();
         opened[1].Output.Finish();
 
-        Assert.Equal(B, player.PlayingId);
+        Assert.Equal([B], player.Playing);
         Assert.All(opened.Skip(2), o => Assert.Equal(PlaybackState.Playing, o.Output.PlaybackState));
     }
 
@@ -92,10 +154,10 @@ public sealed class PlayerTests : IDisposable
         player.PlayingChanged += () => changes++;
 
         opened[0].Output.Finish();
-        Assert.Equal(A, player.PlayingId);
+        Assert.Equal([A], player.Playing);
         opened[1].Output.Finish();
 
-        Assert.Null(player.PlayingId);
+        Assert.Empty(player.Playing);
         Assert.Equal(1, changes);
     }
 
@@ -109,7 +171,7 @@ public sealed class PlayerTests : IDisposable
         Assert.Equal("cuffie", headphones.Device);
         Assert.Equal(PlaybackState.Playing, headphones.Output.PlaybackState);
         Assert.Equal([Output.Friends], failed);
-        Assert.Equal(A, player.PlayingId);
+        Assert.Equal([A], player.Playing);
     }
 
     [Fact]
@@ -120,7 +182,7 @@ public sealed class PlayerTests : IDisposable
 
         Assert.Equal("cuffie", Assert.Single(opened).Device);
         Assert.Equal([Output.Friends], failed);
-        Assert.Equal(A, player.PlayingId);
+        Assert.Equal([A], player.Playing);
     }
 
     [Fact]
@@ -130,7 +192,7 @@ public sealed class PlayerTests : IDisposable
         opened[0].Output.Finish(new InvalidOperationException("cuffie staccate"));
 
         Assert.Equal([Output.Headphones], failed);
-        Assert.Equal(A, player.PlayingId);
+        Assert.Equal([A], player.Playing);
         Assert.Equal(PlaybackState.Playing, opened[1].Output.PlaybackState);
     }
 

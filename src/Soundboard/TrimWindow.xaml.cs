@@ -34,7 +34,7 @@ public partial class TrimWindow : Window
 
         player.HeadphonesId = headphonesId;
         player.MyVolume = volume;
-        player.PlayingChanged += () => ListenButton.Content = player.PlayingId is null ? "Ascolta" : "Ferma";
+        player.PlayingChanged += () => ListenButton.Content = player.Playing.Count == 0 ? "Ascolta" : "Ferma";
         player.OutputFailed += (output, message) =>
         {
             if (output == Output.Headphones) Problem.Text = $"Non riesco a usare le cuffie: {message}";
@@ -133,7 +133,7 @@ public partial class TrimWindow : Window
 
     async void Listen_Click(object sender, RoutedEventArgs e)
     {
-        if (player.PlayingId is not null)
+        if (player.Playing.Count > 0)
         {
             player.Stop();
             return;
