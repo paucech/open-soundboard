@@ -25,7 +25,7 @@ I suoni sono copie, in `Musica\Soundboard`: i tuoi file non vengono mai toccati.
 Ventola, fruscio e tasti spariscono, i suoni della Soundboard restano come sono.
 
 1. Apri **Dispositivi** e premi **Prova** accanto a **Togli i rumori dalla mia voce**.
-2. Per 5 secondi parla e scrivi sulla tastiera. Poi ti riascolti, prima com'eri e poi ripulito. Lo senti solo tu. Rifallo anche parlando piano: una voce molto bassa può sparire insieme ai rumori.
+2. Per 5 secondi parla e scrivi sulla tastiera. Poi riascolti la tua voce, prima com'era e poi ripulita. La senti solo tu. Rifallo anche parlando piano: una voce molto bassa può sparire insieme ai rumori.
 3. Se ti piace, spunta la casella e premi **Salva**.
 
 Finché è accesa, la tua voce passa da Soundboard e arriva circa un decimo di secondo dopo. Quando chiudi il programma torna quella normale.
