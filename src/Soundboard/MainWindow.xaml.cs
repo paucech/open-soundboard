@@ -68,6 +68,7 @@ public partial class MainWindow : Window
     void Play(SoundItem item)
     {
         if (notice is not null) Warn(null);
+        FindOutputs();
         var path = import.ReadyPath(item);
         if (File.Exists(path)) player.Toggle(item.Id, path);
         else Warn($"Manca il file di «{item.Name}»: eliminalo e aggiungilo di nuovo.");
@@ -171,6 +172,7 @@ public partial class MainWindow : Window
     {
         Library.NextGroup(config);
         Changed();
+        FindOutputs();
         voice.Volume = player.MyVolume;
         voice.Say(config.Active.Name);
     }
@@ -263,9 +265,7 @@ public partial class MainWindow : Window
 
     void ShowWarnings()
     {
-        var devices = Devices.List();
-        voice.HeadphonesId = player.HeadphonesId = config.HeadphonesId ?? Devices.GuessHeadphones(devices);
-        player.CableId = config.CableId ?? Devices.GuessCable(devices);
+        var devices = FindOutputs();
         CleanMicrophone(config.CleanMicrophone ? player.CableId : null);
 
         var lines = new List<string>();
@@ -275,6 +275,15 @@ public partial class MainWindow : Window
         if (notice is not null) lines.Add(notice);
         WarningText.Text = string.Join("\n", lines);
         WarningBar.Visibility = lines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// Le uscite di adesso. Si guardano a ogni tasto: in partita le cuffie si staccano e si riattaccano senza passare da questa finestra.
+    IReadOnlyList<AudioDevice> FindOutputs()
+    {
+        var devices = Devices.List();
+        voice.HeadphonesId = player.HeadphonesId = config.HeadphonesId ?? Devices.GuessHeadphones(devices);
+        player.CableId = config.CableId ?? Devices.GuessCable(devices);
+        return devices;
     }
 
     void CleanMicrophone(string? cableId)
