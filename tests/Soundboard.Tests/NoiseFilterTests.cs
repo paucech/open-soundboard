@@ -41,7 +41,8 @@ public class NoiseFilterTests
     {
         var (calibration, kept, left) = Calibrate(level, fan, keys, thumps);
         Assert.InRange(kept, 0.9, 1);
-        Assert.InRange(left, 0, 0.05);
+        var few = keys is -20 ? 0.08 : 0.05; // con tasti 30 dB sopra la voce qualcuno passa: chiudere prima taglierebbe la voce
+        Assert.InRange(left, 0, few);
 
         // Altre parole e altri tasti rispetto a quelli della calibrazione.
         var voice = Voices.At(Voices.Speech, level, Voices.Start);
@@ -49,7 +50,7 @@ public class NoiseFilterTests
         Assert.Equal(level, Voices.Db(clean.AsSpan(Voices.Start)), 2.0);
 
         var silent = NoiseFilter.Clean(Noise(fan, keys, thumps, seed: 11, Long), calibration).Skip(Settled).ToList();
-        Assert.InRange(silent.Count(s => s != 0) / (double)silent.Count, 0, 0.05);
+        Assert.InRange(silent.Count(s => s != 0) / (double)silent.Count, 0, few);
     }
 
     /// RNNoise toglie gli acuti alle voci vere, e a quella finta di queste prove no: conta solo che passi l'originale.
@@ -69,6 +70,30 @@ public class NoiseFilterTests
         var clean = NoiseFilter.Clean(Voices.Mix(Voices.Speech, Voices.Hiss(-65)), Usual);
         var first = Array.FindIndex(Voices.Speech, s => Math.Abs(s) > 0.01);
         Assert.Equal(Voices.Db(Voices.Speech.AsSpan(first, Tenth)), Voices.Db(clean.AsSpan(first, Tenth)), 1.5);
+    }
+
+    static readonly int SpeechEnd = Array.FindLastIndex(Voices.Speech, s => Math.Abs(s) > 0.01);
+
+    /// Successo con la voce vera dell'utente: un «eeeh» trascinato, parlando piano, spariva.
+    [Fact]
+    public void La_voce_che_gratta_a_fine_frase_non_si_perde()
+    {
+        float[] heard = [.. Voices.Speech.AsSpan(0, SpeechEnd), .. Voices.Creak(-32, NoiseFilter.Rate)];
+        var clean = NoiseFilter.Clean(Voices.Mix(heard, Voices.Hiss(-65, heard.Length)), Usual);
+        Assert.InRange(clean.Skip(SpeechEnd).Count(s => s != 0) / (double)NoiseFilter.Rate, 0.95, 1);
+    }
+
+    /// Restare aperti più facilmente non deve bastare ai tasti battuti subito dopo aver parlato.
+    /// Un quarto passa solo nella stanza peggiore, dove la scrivania rimbomba.
+    [Theory, MemberData(nameof(Rooms))]
+    public void Finita_la_frase_i_tasti_non_tengono_aperto(double level, double fan, double? keys, double? thumps)
+    {
+        var voice = Voices.At(Voices.Speech, level, Voices.Start)[..SpeechEnd];
+        float[] heard = [.. voice, .. new float[Long]];
+        Noise(-120, keys, thumps, seed: 11, Long).CopyTo(heard, SpeechEnd);
+        var clean = NoiseFilter.Clean(Voices.Mix(heard, Voices.Hiss(fan, heard.Length)), Calibrate(level, fan, keys, thumps).Best);
+        var late = clean.AsSpan(SpeechEnd + 6 * Tenth).ToArray();
+        Assert.InRange(late.Count(s => s != 0) / (double)late.Length, 0, thumps is -30 ? 0.25 : 0.08);
     }
 
     [Fact]

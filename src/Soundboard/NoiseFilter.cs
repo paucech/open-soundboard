@@ -11,7 +11,9 @@ public sealed class NoiseFilter(Calibration calibration) : IDisposable
     public const int Rate = 48000;
     public const int Frame = Rate / 100; // RNNoise lavora a pezzi di 10 ms
     const int Early = 9; // si apre 90 ms prima della parola: una S iniziale si riconosce solo quando arriva la vocale
-    const int Hold = 20; // resta aperto un po' dopo
+    const int Hold = 35; // resta aperto un po' dopo
+    const float Slack = 0.4f; // una vocale trascinata a fine frase somiglia poco a una voce: per restare aperto basta una certezza più bassa,
+    const int Trail = 100; // ma solo per un secondo, se no lo terrebbero aperto i tasti
     const float Fade = 0.1f; // e si chiude in 100 ms: di colpo si noterebbe
 
     readonly State judge = rnnoise_create(IntPtr.Zero);
@@ -19,10 +21,10 @@ public sealed class NoiseFilter(Calibration calibration) : IDisposable
     readonly BiQuadFilter[] noBass = [BiQuadFilter.HighPassFilter(Rate, 300, 0.541f), BiQuadFilter.HighPassFilter(Rate, 300, 1.307f)];
     readonly float[] judged = new float[Frame];
     readonly Queue<float[]> late = new(Enumerable.Range(0, Early).Select(_ => new float[Frame]));
-    readonly Queue<bool> lately = new([false, false, false]);
+    readonly Queue<float> lately = new([0, 0, 0]);
     readonly Random random = new(1);
     float hiss, volume;
-    int open;
+    int open, unsure;
 
     /// Ripulisce una registrazione intera, senza il ritardo.
     public static float[] Clean(ReadOnlySpan<float> recording, Calibration calibration)
@@ -53,8 +55,10 @@ public sealed class NoiseFilter(Calibration calibration) : IDisposable
         }
 
         // Un colpo dura poco, la voce no: servono tre pezzi su quattro.
-        lately.Enqueue(rnnoise_process_frame(judge, judged, judged) >= calibration.Threshold);
-        open = lately.Count(voice => voice) >= 3 ? Hold + Early : open - 1;
+        lately.Enqueue(rnnoise_process_frame(judge, judged, judged));
+        bool Voice(float enough) => lately.Count(sure => sure >= enough) >= 3;
+        unsure = Voice(calibration.Threshold) ? 0 : unsure + 1;
+        open = unsure == 0 || open > 0 && unsure <= Trail && Voice(calibration.Threshold - Slack) ? Hold + Early : open - 1;
         lately.Dequeue();
 
         late.Enqueue([.. frame]);

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Speech.AudioFormat;
 using System.Speech.Synthesis;
+using NAudio.Dsp;
 
 namespace Soundboard.Tests;
 
@@ -87,6 +88,17 @@ static class Voices
             }
         }
         return ToLevel(samples, peakDb, samples.Max(Math.Abs));
+    }
+
+    /// La voce che «gratta» a fine frase, quando ci si trascina: un colpetto ogni 30 ms invece di una nota.
+    public static float[] Creak(double db, int length)
+    {
+        var random = new Random(3);
+        var samples = new float[length];
+        for (var at = 0; at < length; at += random.Next(Rate * 27 / 1000, Rate * 33 / 1000)) samples[at] = 1;
+        BiQuadFilter[] mouth = [BiQuadFilter.BandPassFilterConstantPeakGain(Rate, 500, 7), BiQuadFilter.BandPassFilterConstantPeakGain(Rate, 1700, 12), BiQuadFilter.BandPassFilterConstantPeakGain(Rate, 2500, 14)];
+        for (var i = 0; i < length; i++) samples[i] = mouth[0].Transform(samples[i]) + 0.5f * mouth[1].Transform(samples[i]) + 0.3f * mouth[2].Transform(samples[i]);
+        return ToLevel(samples, db, Rms(samples));
     }
 
     public static float[] Mix(params float[][] parts)
