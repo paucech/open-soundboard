@@ -5,6 +5,7 @@ namespace Soundboard.Tests;
 public class LibraryTests
 {
     static Hotkey Alt(int digit) => new(ModifierKeys.Alt, Key.D0 + digit);
+    static readonly Hotkey Back = new(ModifierKeys.Alt, Key.Z), Stop = new(ModifierKeys.Alt, Key.C);
     static SoundItem Sound(Hotkey? hotkey = null) => new() { Hotkey = hotkey };
     static SoundGroup Group(string name, params SoundItem[] sounds) => new() { Name = name, Sounds = [.. sounds] };
     static AppConfig Config(params SoundGroup[] groups) => new() { Groups = [.. groups] };
@@ -14,11 +15,15 @@ public class LibraryTests
     {
         var config = Config(Group("a"), Group("b"), Group("c"));
 
-        Library.NextGroup(config);
+        Library.ChangeGroup(config, +1);
         Assert.Equal(1, config.ActiveGroup);
-        Library.NextGroup(config);
-        Library.NextGroup(config);
+        Library.ChangeGroup(config, +1);
+        Library.ChangeGroup(config, +1);
         Assert.Equal(0, config.ActiveGroup);
+        Library.ChangeGroup(config, -1); // e indietro dal primo si va all'ultimo
+        Assert.Equal(2, config.ActiveGroup);
+        Library.ChangeGroup(config, -1);
+        Assert.Equal(1, config.ActiveGroup);
     }
 
     [Fact]
@@ -35,15 +40,15 @@ public class LibraryTests
         Assert.Null(Library.FirstFreeHotkey(Config(group), group));
     }
 
-    static string Keys(string first, int count, string next) => string.Join(" ", Library.SoundKeys(Key_(first), count, Key_(next)));
+    static string Keys(string first, int count, string next) => string.Join(" ", Library.SoundKeys(Key_(first), count, [Key_(next), Alt(7)]));
 
     static Hotkey Key_(string text) => text.Split('+') is [var modifiers, var key]
         ? new(Enum.Parse<ModifierKeys>(modifiers), Enum.Parse<Key>(key)) : new(ModifierKeys.None, Enum.Parse<Key>(text));
 
     [Theory]
     [InlineData("Alt+D1", 5, "Alt+D6", "Alt+1 Alt+2 Alt+3 Alt+4 Alt+5")]
-    [InlineData("Alt+D1", 9, "Alt+D6", "Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Alt+7 Alt+8 Alt+9 Alt+0")] // salta il cambio gruppo
-    [InlineData("Alt+D1", 12, "Alt+D6", "Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Alt+7 Alt+8 Alt+9 Alt+0")] // la fila finisce
+    [InlineData("Alt+D1", 9, "Alt+D6", "Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Alt+8 Alt+9 Alt+0")] // salta quelli riservati
+    [InlineData("Alt+D1", 12, "Alt+D6", "Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Alt+8 Alt+9 Alt+0")] // la fila finisce
     [InlineData("Control+NumPad8", 3, "Alt+D6", "Ctrl+Num8 Ctrl+Num9 Ctrl+Num0")]
     [InlineData("F5", 3, "Alt+D6", "F5 F6 F7")]
     [InlineData("Alt+F3", 2, "Alt+D6", "Alt+F3 Alt+F5")] // Alt+F4 chiude i giochi
@@ -56,7 +61,7 @@ public class LibraryTests
         var group = Group("a", Sound(Alt(2)), Sound(Alt(1)), Sound(Alt(3)), Sound(Alt(4)), Sound(Alt(5)), Sound());
         var config = Config(group);
 
-        Library.ChangeKeys(config, Alt(1), 7, Alt(6));
+        Library.ChangeKeys(config, Alt(1), 7, Back, Alt(6), Stop);
 
         Assert.Equal([Alt(2), Alt(1), Alt(3), Alt(4), Alt(5), Alt(7)], group.Sounds.Select(s => s.Hotkey!.Value)); // chi l'aveva lo tiene
         Assert.Equal(Alt(8), Library.FirstFreeHotkey(config, group));
@@ -66,7 +71,7 @@ public class LibraryTests
     public void Con_meno_suoni_per_gruppo_gli_ultimi_perdono_il_tasto()
     {
         var group = Group("a", Sound(Alt(1)), Sound(Alt(2)), Sound(Alt(3)));
-        Library.ChangeKeys(Config(group), Alt(1), 2, Alt(6));
+        Library.ChangeKeys(Config(group), Alt(1), 2, Back, Alt(6), Stop);
         Assert.Equal([Alt(1), Alt(2), null], group.Sounds.Select(s => s.Hotkey));
     }
 
@@ -79,7 +84,7 @@ public class LibraryTests
         var b = Group("b", Sound(Ctrl(2)), Sound(Alt(2)), Sound(Alt(1)));
         var config = Config(a, b);
 
-        Library.ChangeKeys(config, Ctrl(1), 5, Alt(6));
+        Library.ChangeKeys(config, Ctrl(1), 5, Back, Alt(6), Stop);
 
         Assert.Equal([Ctrl(1), special, Ctrl(3)], a.Sounds.Select(s => s.Hotkey!.Value));
         Assert.Equal([Ctrl(2), Ctrl(3), Ctrl(1)], b.Sounds.Select(s => s.Hotkey!.Value)); // Ctrl+2 era già preso: va al primo libero
@@ -91,7 +96,7 @@ public class LibraryTests
     {
         var group = Group("a", Sound(Alt(1)), Sound(Alt(2)), Sound(Alt(3)));
         var config = Config(group);
-        Library.ChangeKeys(config, Alt(1), 5, Alt(2));
+        Library.ChangeKeys(config, Alt(1), 5, Back, Alt(2), Stop);
         Assert.Equal([Alt(1), Alt(3), Alt(4)], group.Sounds.Select(s => s.Hotkey!.Value));
         Assert.Equal(Alt(2), config.NextGroupHotkey);
     }
@@ -101,7 +106,7 @@ public class LibraryTests
     public void Se_i_tasti_non_cambiano_i_suoni_restano_come_sono()
     {
         var group = Group("a", Sound(Alt(1)), Sound());
-        Library.ChangeKeys(Config(group), Alt(1), 5, new(ModifierKeys.Alt, Key.D0));
+        Library.ChangeKeys(Config(group), Alt(1), 5, Back, new(ModifierKeys.Alt, Key.D0), Stop);
         Assert.Equal([Alt(1), null], group.Sounds.Select(s => s.Hotkey));
     }
 
@@ -125,12 +130,32 @@ public class LibraryTests
         var config = Config(a, Group("b", Sound(Alt(4)), Sound(Alt(9))));
 
         Assert.False(Library.IsFree(config, a, Alt(6), except: null));
-        Assert.False(Library.IsFreeForNextGroup(config, Alt(9))); // scelto a mano, fuori dalla fila
-        Assert.True(Library.IsFreeForNextGroup(config, Alt(4))); // la fila si sposta e lo lascia libero
-        Assert.True(Library.IsFreeForNextGroup(config, Alt(8)));
+        Assert.False(Library.IsFree(config, a, Back, except: null));
+        Assert.False(Library.IsFree(config, a, Stop, except: null));
+        Assert.False(Library.IsFreeEverywhere(config, Alt(9))); // scelto a mano, fuori dalla fila
+        Assert.True(Library.IsFreeEverywhere(config, Alt(4))); // la fila si sposta e lo lascia libero
+        Assert.True(Library.IsFreeEverywhere(config, Alt(8)));
 
         config.NextGroupHotkey = Alt(1);
         Assert.Equal(Alt(2), Library.FirstFreeHotkey(config, a));
+    }
+
+    /// Il primo suono ha sempre il primo tasto: trascinare serve anche a cambiare i tasti.
+    [Fact]
+    public void Spostando_un_suono_nel_gruppo_i_tasti_restano_al_loro_posto()
+    {
+        var special = new Hotkey(ModifierKeys.None, Key.F9);
+        SoundItem a = Sound(Alt(1)), b = Sound(Alt(2)), mine = Sound(special), c = Sound(Alt(4)), last = Sound();
+        var group = Group("a", a, b, mine, c, last);
+        var config = Config(group);
+
+        Library.PlaceSound(config, last, group, 0); // chi era senza tasto prende il primo, e l'ultimo resta senza
+        Assert.Equal([last, a, b, mine, c], group.Sounds);
+        Assert.Equal([Alt(1), Alt(2), Alt(4), special, null], group.Sounds.Select(s => s.Hotkey)); // quello scelto a mano segue il suo suono
+
+        Library.PlaceSound(config, last, group, 4);
+        Assert.Equal([a, b, mine, c, last], group.Sounds);
+        Assert.Equal([Alt(1), Alt(2), special, Alt(4), null], group.Sounds.Select(s => s.Hotkey));
     }
 
     [Fact]

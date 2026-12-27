@@ -28,7 +28,7 @@ public sealed class ConfigStoreTests : IDisposable
         var (config, setAside) = store.Load();
 
         Assert.Equal("Meme", Assert.Single(config.Groups).Name);
-        Assert.Equal(new Hotkey(ModifierKeys.Alt, Key.D6), config.NextGroupHotkey);
+        Assert.Equal([new(ModifierKeys.Alt, Key.Z), new(ModifierKeys.Alt, Key.D6), new(ModifierKeys.Alt, Key.C)], config.Reserved);
         Assert.Null(setAside);
     }
 
@@ -44,7 +44,8 @@ public sealed class ConfigStoreTests : IDisposable
         store.Save(new AppConfig
         {
             Groups = [new() { Name = "Città" }, new() { Name = "Fail", Sounds = [sound, new() { Name = "senza tasto" }] }],
-            ActiveGroup = 1, NextGroupHotkey = new(ModifierKeys.Alt, Key.Oem5),
+            ActiveGroup = 1, NextGroupHotkey = new(ModifierKeys.Alt, Key.X),
+            PreviousGroupHotkey = new(ModifierKeys.Alt, Key.W), StopHotkey = new(ModifierKeys.None, Key.F8),
             MyVolume = 0.3f, FriendsVolume = 0.8f, HeadphonesId = "{cuffie}", CableId = "{cavo}", CleanMicrophone = true,
             Calibration = new(16.5f, 0.9f), FirstHotkey = new(ModifierKeys.None, Key.F1), SoundsPerGroup = 8, Overlap = true, Restart = true,
         });
@@ -54,7 +55,7 @@ public sealed class ConfigStoreTests : IDisposable
         Assert.Null(setAside);
         Assert.Equal(["Città", "Fail"], config.Groups.Select(g => g.Name));
         Assert.Equal(1, config.ActiveGroup);
-        Assert.Equal(new Hotkey(ModifierKeys.Alt, Key.Oem5), config.NextGroupHotkey);
+        Assert.Equal([new(ModifierKeys.Alt, Key.W), new(ModifierKeys.Alt, Key.X), new(ModifierKeys.None, Key.F8)], config.Reserved);
         Assert.Equal((0.3f, 0.8f, "{cuffie}", "{cavo}"),
             (config.MyVolume, config.FriendsVolume, config.HeadphonesId, config.CableId));
         Assert.True(config.CleanMicrophone);

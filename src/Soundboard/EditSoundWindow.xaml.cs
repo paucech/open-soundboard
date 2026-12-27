@@ -31,7 +31,7 @@ public partial class EditSoundWindow : Window
     void Field_Changed(object sender, TextChangedEventArgs e)
     {
         var problem = HotkeyField.Hotkey is not { } key || Library.IsFree(config, group, key, except: item) ? null
-            : key == config.NextGroupHotkey ? $"{key} serve già per cambiare gruppo."
+            : config.Reserved.Contains(key) ? $"{key} serve già per cambiare gruppo o fermare i suoni."
             : $"{key} è già di un altro suono di questo gruppo.";
         HotkeyHint.Text = problem ?? HotkeyBox.Help;
         HotkeyHint.Foreground = (Brush)FindResource(problem is null ? "Quiet" : "Wrong");

@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     readonly Dictionary<Guid, DateTime> started = [];
     readonly DispatcherTimer undoTime = new() { Interval = TimeSpan.FromSeconds(10) };
     (Action Restore, Action Forget)? removed; // l'ultima cosa eliminata, finché si può annullare
+    SoundItem? dragged; // il suono che si sta trascinando
     Hotkeys? hotkeys; // ha bisogno della finestra: nasce in OnSourceInitialized
     IReadOnlyList<Hotkey> refused = [];
     string? notice;
@@ -195,15 +196,45 @@ public partial class MainWindow : Window
 
     void Window_DragOver(object sender, DragEventArgs e)
     {
-        // Sempre una copia: con "sposta" Esplora file toglierebbe l'originale.
-        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        // Di un file sempre una copia: con "sposta" Esplora file toglierebbe l'originale.
+        e.Effects = dragged is not null ? DragDropEffects.Move : e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
 
     async void Window_Drop(object sender, DragEventArgs e)
     {
         Window_DragOver(sender, e);
-        if (e.Data.GetData(DataFormats.FileDrop) is string[] files) await AddFiles(files);
+        if (dragged is not null)
+        {
+            if (!pads.TryGetValue(dragged.Id, out var pad)) return; // intanto si è cambiato gruppo con il tasto
+            Library.PlaceSound(config, dragged, config.Active, SoundsPanel.Children.IndexOf(pad));
+            Changed();
+        }
+        else if (e.Data.GetData(DataFormats.FileDrop) is string[] files) await AddFiles(files);
+    }
+
+    /// Mentre si trascina gli altri fanno posto: lasciandolo, resta dove lo si vede.
+    void Drag(SoundItem item)
+    {
+        dragged = item;
+        pads[item.Id].Opacity = 0.5;
+        try
+        {
+            DragDrop.DoDragDrop(SoundsPanel, new DataObject("Soundboard", item.Name), DragDropEffects.Move);
+        }
+        finally
+        {
+            dragged = null;
+            ShowSounds(); // lasciato fuori dalla finestra, o con Esc, torna dov'era
+        }
+    }
+
+    void MakeRoom(UIElement over)
+    {
+        if (dragged is null || !pads.TryGetValue(dragged.Id, out var pad) || pad == over) return;
+        var place = SoundsPanel.Children.IndexOf(over);
+        SoundsPanel.Children.Remove(pad);
+        SoundsPanel.Children.Insert(Math.Min(place, SoundsPanel.Children.Count - 1), pad); // il riquadro per aggiungere resta ultimo
     }
 
     async void ChooseFiles_Click(object sender, RoutedEventArgs e)
@@ -221,9 +252,9 @@ public partial class MainWindow : Window
     }
 
     /// Con il tasto rapido, quindi di solito senza vedere la finestra: il nome si sente in cuffia.
-    void NextGroup()
+    void ChangeGroup(int step)
     {
-        Library.NextGroup(config);
+        Library.ChangeGroup(config, step);
         Changed();
         FindOutputs();
         voice.Volume = player.MyVolume;
@@ -371,7 +402,8 @@ public partial class MainWindow : Window
         refused = hotkeys!.Replace(config.Active.Sounds
             .Where(s => s.Hotkey is not null)
             .Select(s => (s.Hotkey!.Value, (Action)(() => Play(s))))
-            .Append((config.NextGroupHotkey, NextGroup)));
+            .Concat([(config.PreviousGroupHotkey, () => ChangeGroup(-1)), (config.NextGroupHotkey, () => ChangeGroup(+1)), (config.StopHotkey, player.Stop)]));
+        StopButton.ToolTip = config.StopHotkey.ToString();
         ShowGroups();
         ShowSounds();
     }
@@ -400,6 +432,16 @@ public partial class MainWindow : Window
                 },
             };
             tab.Click += (_, _) => OpenGroup(index);
+            // Il gruppo di partenza si cerca: trascinando si può cambiare quello aperto con il tasto.
+            SoundGroup? Source() => dragged is null || group.Sounds.Contains(dragged) ? null : config.Groups.Find(g => g.Sounds.Contains(dragged));
+            tab.DragEnter += (_, _) => tab.Tag = Source() is null ? null : "drop";
+            tab.DragLeave += (_, _) => tab.Tag = null;
+            tab.Drop += (_, e) =>
+            {
+                if (Source() is not { } from) return; // ci pensa la finestra
+                MoveSound(dragged!, from, group);
+                e.Handled = true;
+            };
             GroupsPanel.Children.Add(tab);
             if (hadFocus && index == config.ActiveGroup) tab.Focus();
         }
@@ -409,11 +451,11 @@ public partial class MainWindow : Window
         add.Click += NewGroup_Click;
         GroupsPanel.Children.Add(add);
 
-        var nextRefused = refused.Contains(config.NextGroupHotkey);
-        NextGroupText.Text = nextRefused
-            ? $"{config.NextGroupHotkey}: tasto già usato da un altro programma"
-            : $"{config.NextGroupHotkey} passa al gruppo dopo";
-        NextGroupText.Foreground = (Brush)FindResource(nextRefused ? "Wrong" : "Quiet");
+        var taken = config.Reserved.Where(refused.Contains).ToList();
+        GroupKeysText.Text = taken.Count > 0
+            ? $"{string.Join(", ", taken)}: già in uso da un altro programma"
+            : $"Gruppi: {config.PreviousGroupHotkey} indietro, {config.NextGroupHotkey} avanti";
+        GroupKeysText.Foreground = (Brush)FindResource(taken.Count > 0 ? "Wrong" : "Quiet");
     }
 
     void ShowSounds()
@@ -453,6 +495,14 @@ public partial class MainWindow : Window
                 if (e.OriginalSource == pad) Play(item);
                 else DeleteSound(group, item); // la X che compare sul pad
             };
+            Point grabbed = default;
+            pad.PreviewMouseLeftButtonDown += (_, e) => grabbed = e.GetPosition(this);
+            pad.PreviewMouseMove += (_, e) =>
+            {
+                // Un clic veloce trema di qualche punto: non deve diventare un trascinamento.
+                if (pad.IsPressed && e.LeftButton == MouseButtonState.Pressed && (e.GetPosition(this) - grabbed).Length > 10) Drag(item);
+            };
+            pad.DragEnter += (_, _) => MakeRoom(pad);
             pad.KeyDown += (_, e) =>
             {
                 if (e.Key == Key.Delete) DeleteSound(group, item);
@@ -464,6 +514,7 @@ public partial class MainWindow : Window
 
         var tile = new Button { Style = (Style)FindResource("DropTile"), Content = "Trascina qui un file, o fai clic per sceglierlo" };
         tile.Click += ChooseFiles_Click;
+        tile.DragEnter += (_, _) => MakeRoom(tile);
         SoundsPanel.Children.Add(tile);
         ShowPlaying();
     }

@@ -285,6 +285,11 @@
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter Property="Foreground" Value="{StaticResource Text}" />
                             </Trigger>
+                            <Trigger Property="Tag" Value="drop">
+                                <!-- Lasciando qui un suono, finisce in questo gruppo. -->
+                                <Setter TargetName="Tab" Property="Background" Value="{StaticResource Alert}" />
+                                <Setter Property="Foreground" Value="{StaticResource Ink}" />
+                            </Trigger>
                             <Trigger Property="ToggleButton.IsChecked" Value="True">
                                 <!-- La scheda aperta è fatta della stessa plancia dei tasti. -->
                                 <Setter TargetName="Tab" Property="Background" Value="{StaticResource Well}" />

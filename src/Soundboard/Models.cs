@@ -47,6 +47,8 @@ public class AppConfig
     public Hotkey FirstHotkey { get; set; } = new(ModifierKeys.Alt, Key.D1);
     public int SoundsPerGroup { get; set; } = 5;
     public Hotkey NextGroupHotkey { get; set; } = new(ModifierKeys.Alt, Key.D6);
+    public Hotkey PreviousGroupHotkey { get; set; } = new(ModifierKeys.Alt, Key.Z); // lettere: i simboli cambiano posto con la lingua della tastiera
+    public Hotkey StopHotkey { get; set; } = new(ModifierKeys.Alt, Key.C);
     public float MyVolume { get; set; } = 0.5f;
     public float FriendsVolume { get; set; } = 0.5f;
     /// Un suono nuovo si aggiunge a quelli in corso, invece di prenderne il posto.
@@ -61,4 +63,6 @@ public class AppConfig
     public Calibration? Calibration { get; set; }
 
     [JsonIgnore] public SoundGroup Active => Groups[ActiveGroup];
+    /// I tasti che valgono in ogni gruppo: nessun suono può averli.
+    [JsonIgnore] public Hotkey[] Reserved => [PreviousGroupHotkey, NextGroupHotkey, StopHotkey];
 }

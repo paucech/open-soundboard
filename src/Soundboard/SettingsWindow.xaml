@@ -64,9 +64,21 @@
                 <local:HotkeyBox x:Name="FirstField" />
                 <TextBlock x:Name="FirstHint" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite" />
 
-                <Label Content="Tasto per il _gruppo dopo" Target="{Binding ElementName=NextField}" Padding="0,14,0,6" />
-                <local:HotkeyBox x:Name="NextField" />
-                <TextBlock x:Name="NextHint" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite" />
+                <UniformGrid Columns="2" Margin="0,0,-12,0">
+                    <StackPanel Margin="0,0,12,0">
+                        <Label Content="Gruppo pri_ma" Target="{Binding ElementName=PreviousField}" Padding="0,14,0,6" />
+                        <local:HotkeyBox x:Name="PreviousField" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <Label Content="_Gruppo dopo" Target="{Binding ElementName=NextField}" Padding="0,14,0,6" />
+                        <local:HotkeyBox x:Name="NextField" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,12,0">
+                        <Label Content="_Ferma tutto" Target="{Binding ElementName=StopField}" Padding="0,14,0,6" />
+                        <local:HotkeyBox x:Name="StopField" />
+                    </StackPanel>
+                </UniformGrid>
+                <TextBlock x:Name="ReservedHint" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite" />
 
                 <TextBlock Text="La tua voce" Style="{StaticResource Section}" Margin="0,24,0,12" />
                 <DockPanel>
