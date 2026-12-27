@@ -22,6 +22,8 @@ public partial class MainWindow : Window
     readonly Player player = new(Devices.Open);
     readonly GroupVoice voice = new(Devices.Open);
     readonly Microphone microphone = new(Devices.ListenedMicrophone, Devices.MuteListened, Devices.Capture, Devices.Open);
+    readonly PhonePanel phone = new(PhonePanel.Address, TimeSpan.FromMinutes(1));
+    readonly CancellationTokenSource closed = new();
     string? guarded; // l'uscita su cui la guardia ridarà la voce
     readonly Dictionary<Guid, Button> pads = [];
     readonly Dictionary<Guid, Geometry> waves = [];
@@ -77,6 +79,8 @@ public partial class MainWindow : Window
             player.Dispose();
             voice.Dispose();
             ForgetRemoved();
+            closed.Cancel();
+            phone.Dispose();
         };
         // Spegnendo il PC, Windows può chiudere il programma prima di Closing: la voce va ridata prima di rispondergli.
         Application.Current.SessionEnding += (_, _) =>
@@ -86,6 +90,7 @@ public partial class MainWindow : Window
         };
         Refresh();
         microphone.Start();
+        _ = Remote.Listen(Remote.PipeName, number => Dispatcher.BeginInvoke(() => PlayFromPhone(number)), closed.Token);
     }
 
     // --- Aperta e in background
@@ -133,6 +138,13 @@ public partial class MainWindow : Window
             player.Toggle(item.Id, path);
         }
         else Warn($"Manca il file di «{item.Name}»: eliminalo e aggiungilo di nuovo.");
+    }
+
+    void PlayFromPhone(int number)
+    {
+        if (ComponentDispatcher.IsThreadModal) return; // con una finestra aperta tacciono anche i tasti
+        if (number == Remote.StopAll) player.Stop();
+        else if (Remote.Find(config, number) is { } item) Play(item);
     }
 
     async Task AddFiles(IEnumerable<string> files)
@@ -547,7 +559,7 @@ public partial class MainWindow : Window
                 Background = Palette.Brush(item.Color),
                 BorderBrush = Palette.Side(item.Color),
                 ToolTip = item.Name,
-                Content = new PadView(item.Emoji, Readable(item.Name), item.Hotkey + (isRefused ? " già usato" : ""), isRefused,
+                Content = new PadView(item.Emoji, Library.Readable(item.Name), item.Hotkey + (isRefused ? " già usato" : ""), isRefused,
                     waves.GetValueOrDefault(item.Id), NewWaveBrush()),
                 ContextMenu = new ContextMenu
                 {
@@ -601,10 +613,8 @@ public partial class MainWindow : Window
             FillWave(id, isPlaying);
         }
         StopButton.IsEnabled = playing.Count > 0;
+        phone.Show(config.PhoneBox ? PhonePanel.State(config, playing) : null);
     }
-
-    /// «vine-boom» è il nome di un file: sul pad si legge «vine boom».
-    internal static string Readable(string name) => name.Contains(' ') ? name : name.Replace('-', ' ').Replace('_', ' ').Trim();
 
     static LinearGradientBrush NewWaveBrush()
     {

@@ -51,6 +51,22 @@ Un riquadro sopra il gioco con il gruppo aperto e i suoi suoni. I clic lo attrav
 
 È una finestra normale: non entra nel gioco e non ne legge la memoria. Per vederla, il gioco deve essere a schermo intero **in finestra** (Windowed Fullscreen). Resta sullo schermo principale. Se con l'overlay aperto il gioco ti sembra meno fluido, nascondilo con `F8`.
 
+## I suoni sul telefono
+
+Con [PhoneBox](https://github.com/ersinkoc/phonebox) il telefono mostra i gruppi e i suoni, con i loro colori, e li lanci toccandoli. Si collega una volta sola:
+
+1. In Open Soundboard: **Impostazioni**, accendi **Mostra i suoni su PhoneBox**, **Salva**.
+2. Nelle impostazioni di PhoneBox, **Scorciatoie**, crea un collegamento. Compila tutto prima di salvare:
+   - nome: `Suoni`. Deve essere questo, perché la pagina lo cerca così;
+   - comando: il percorso di `OpenSoundboard.exe`, senza virgolette. Lo trovi con clic destro sul file, **Copia come percorso**;
+   - argomenti: `--suona`;
+   - accendi **Accetta un numero da una pagina HTML personalizzata o da uno script**: minimo `0`, massimo `99999`, passo `1`.
+3. Salva. Poi, in **Pagine**, importa [`open-soundboard.json`](phonebox/open-soundboard.json). PhoneBox avvisa che contiene codice: conferma. Se poi chiede se sostituire le pagine, premi **Annulla**: così la aggiunge alle tue. Salva di nuovo.
+
+I suoni e i gruppi nuovi compaiono da soli. Sul telefono puoi sfogliare i gruppi senza cambiare quello aperto sul PC; se lo cambi sul PC, il telefono lo segue. Finché in Open Soundboard è aperta una finestra come **Impostazioni**, i tocchi tacciono, come i tasti.
+
+Il telefono non preme tasti al posto tuo e la finestra non si apre sopra il gioco. Se sposti `OpenSoundboard.exe`, cambia il percorso anche in PhoneBox.
+
 ## Togliere i rumori dal microfono
 
 Quando non parli il microfono tace: ventola, fruscio e tasti spariscono. Mentre parli si sentono molto meno, e la voce resta naturale. I suoni restano come sono.
@@ -101,6 +117,8 @@ Per tornare indietro rimetti la spunta sul tuo microfono e toglila da NVIDIA Bro
 | Su un suono c'è scritto «già usato» | Quel tasto lo usa un altro programma. Clic destro, **Modifica**, e scegline un altro |
 | Con `Alt+1` cambia anche l'arma | **Impostazioni**, **Tasto del primo suono**, e prova `Alt+F1` |
 | L'overlay non si vede in gioco | Nelle opzioni video del gioco scegli lo schermo intero in finestra |
+| Sul telefono i suoni si vedono ma non partono | In PhoneBox la scorciatoia deve chiamarsi `Suoni`, con il percorso giusto e il numero acceso. Se l'avevi salvata con un altro nome, eliminala e rifalla: PhoneBox ricorda il primo. PhoneBox e Open Soundboard vanno aperti nello stesso modo: non uno solo come amministratore |
+| Il telefono dice che Open Soundboard è chiuso, ma è aperto | Accendi **Mostra i suoni su PhoneBox** e aspetta un minuto. La porta di PhoneBox deve essere quella di partenza, 8765 |
 | `V+1` non parte in un programma aperto come amministratore | Windows non fa sentire quei tasti agli altri programmi: lì usa `Alt+1` o un tasto funzione |
 
 ## Da fare una volta sola

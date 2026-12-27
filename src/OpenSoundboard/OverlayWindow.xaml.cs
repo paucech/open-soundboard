@@ -57,7 +57,7 @@ public partial class OverlayWindow : Window
             : new Ellipse { Fill = color, Width = 10, Height = 10 };
         var name = new TextBlock
         {
-            Text = $"{item.Emoji} {MainWindow.Readable(item.Name)}".Trim(), Margin = new(9, 0, 0, 0), MaxWidth = 230,
+            Text = $"{item.Emoji} {Library.Readable(item.Name)}".Trim(), Margin = new(9, 0, 0, 0), MaxWidth = 230,
             TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center,
         };
         Grid.SetColumn(name, 1);

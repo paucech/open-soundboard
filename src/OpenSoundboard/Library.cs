@@ -13,6 +13,9 @@ public static class Library
         [.. Enumerable.Range((int)Key.F1, 24).Select(k => (Key)k)],
     ];
 
+    /// «vine-boom» è il nome di un file: sul pad si legge «vine boom».
+    public static string Readable(string name) => name.Contains(' ') ? name : name.Replace('-', ' ').Replace('_', ' ').Trim();
+
     /// Avanti con 1, indietro con -1. Dopo l'ultimo si torna al primo, e viceversa.
     public static void ChangeGroup(AppConfig config, int step) =>
         config.ActiveGroup = (config.ActiveGroup + step + config.Groups.Count) % config.Groups.Count;

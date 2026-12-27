@@ -1,0 +1,76 @@
+<style>
+  body { display: flex; flex-direction: column; gap: 8px; padding: 4px; box-sizing: border-box; color: #F7F4FF; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  #tabs { display: flex; gap: 6px; overflow-x: auto; flex: none; scrollbar-width: none; }
+  #tabs button { flex: none; min-height: 44px; padding: 0 16px; border-radius: 10px; background: #2C2560; color: #B9B1E3; font-size: 16px; }
+  #tabs button[aria-pressed=true] { background: #4A4192; color: #F7F4FF; }
+  #pads { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 8px; align-content: start; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); grid-auto-rows: 84px; }
+  .pad { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px; border-radius: 12px; border: 4px solid transparent; color: #1D1926; min-width: 0; }
+  .pad:active { transform: scale(.95); }
+  .pad[aria-pressed=true] { border-color: #fff; }
+  .pad i { font-style: normal; font-size: 26px; line-height: 1.1; }
+  .pad span { font-size: 15px; font-weight: 700; line-height: 1.15; max-width: 100%; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  #stop { flex: none; min-height: 56px; border-radius: 12px; background: #FFD447; color: #1D1926; font-size: 20px; font-weight: 700; }
+  #stop:active { background: #E6BE3C; }
+  #empty { margin: auto; padding: 16px; text-align: center; color: #B9B1E3; font-size: 18px; }
+  [hidden] { display: none !important; }
+</style>
+<div id="tabs" role="group" aria-label="Gruppi"></div>
+<div id="pads"></div>
+<p id="empty"></p>
+<button id="stop">Ferma tutto</button>
+<script>
+  // I colpi vanno alla scorciatoia di PhoneBox con questo id: si chiama «Suoni».
+  const KEY = 'suoni';
+  const $ = (id) => document.getElementById(id);
+  let state = null, open = 0, drawn = '';
+
+  function button(text, tap) {
+    const b = document.createElement('button');
+    b.append(text);
+    b.onclick = tap;
+    return b;
+  }
+
+  function draw() {
+    const group = state && state.groups[open];
+    // Si ridisegna solo se cambia qualcosa: rifare i pulsanti sotto il dito farebbe perdere il tocco.
+    const now = JSON.stringify([open, state && state.groups.map((g) => g.name), group && group.sounds.map((s) => [s.n, s.name, s.color, s.emoji])]);
+    if (now !== drawn) {
+      drawn = now;
+      $('tabs').replaceChildren(...(state ? state.groups : []).map((g, i) => {
+        const tab = button(g.name, () => { open = i; $('pads').scrollTop = 0; draw(); });
+        tab.setAttribute('aria-pressed', i === open);
+        return tab;
+      }));
+      $('pads').replaceChildren(...(group ? group.sounds : []).map((s) => {
+        const name = document.createElement('span');
+        name.textContent = s.name;
+        const pad = button(name, () => phonebox.run(KEY, s.n));
+        if (s.emoji) { const e = document.createElement('i'); e.textContent = s.emoji; pad.prepend(e); }
+        pad.className = 'pad';
+        pad.style.backgroundColor = s.color;
+        return pad;
+      }));
+      const chosen = $('tabs').children[open];
+      if (chosen) chosen.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    if (group) group.sounds.forEach((s, i) => $('pads').children[i].setAttribute('aria-pressed', s.playing));
+    $('empty').textContent = !state ? 'Open Soundboard è chiuso, o «Mostra i suoni su PhoneBox» è spento nelle sue impostazioni.' : 'In questo gruppo non ci sono suoni.';
+    $('empty').hidden = !!group && group.sounds.length > 0;
+    $('pads').hidden = !$('empty').hidden;
+    $('stop').hidden = !state;
+  }
+
+  $('stop').onclick = () => phonebox.run(KEY, 0);
+  phonebox.on('push', (all) => {
+    const item = all['open-soundboard'], next = item ? item.data : null;
+    // Il telefono segue il gruppo aperto sul PC solo quando cambia lì: per il resto si sfoglia da solo.
+    if (next && (!state || state.active !== next.active)) open = next.active;
+    if (next && open >= next.groups.length) open = next.active;
+    state = next;
+    draw();
+  });
+  draw();
+</script>

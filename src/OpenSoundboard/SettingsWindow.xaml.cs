@@ -36,6 +36,7 @@ public partial class SettingsWindow : Window
         CleanMicrophone.IsEnabled = calibration is not null;
         CleanMicrophone.IsChecked = config.CleanMicrophone && calibration is not null;
         CleanSpeech.IsChecked = config.CleanSpeech;
+        PhoneBox.IsChecked = config.PhoneBox;
         MicrophoneHint.Text = calibration is null
             ? "Prima calibrala sul tuo microfono: 30 secondi, 20 di rumori e 10 di voce. Poi senti la differenza, solo tu."
             : "È calibrata. Rifallo se cambi microfono, lo sposti o ne cambi il volume.";
@@ -192,6 +193,7 @@ public partial class SettingsWindow : Window
         config.Calibration = calibration;
         config.CleanMicrophone = CleanMicrophone.IsChecked == true;
         config.CleanSpeech = CleanSpeech.IsChecked == true;
+        config.PhoneBox = PhoneBox.IsChecked == true;
         DialogResult = true;
     }
 }

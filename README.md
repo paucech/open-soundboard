@@ -8,6 +8,7 @@ Una soundboard per Windows, fatta per far ridere gli amici su Discord mentre si 
 - Un overlay mostra sopra il gioco il gruppo aperto, i suoni e i loro tasti.
 - Gruppi di suoni, che si cambiano senza uscire dal gioco: il nome lo senti solo tu.
 - Il volume che senti tu è separato da quello che sentono gli amici.
+- Se vuoi, i suoni si lanciano anche dal telefono, con PhoneBox.
 - Taglia i suoni lunghi, e li porta tutti allo stesso volume.
 - Toglie tasti, ventola e fruscio dal microfono, anche mentre parli, senza toccare i suoni.
 

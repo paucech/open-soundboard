@@ -53,6 +53,10 @@
                 <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,10" Text="Un suono nuovo si aggiunge a quello in corso, invece di fermarlo." />
                 <CheckBox x:Name="Restart" Content="Ri-attivazione _immediata" />
                 <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0" Text="Se ripremi il tasto il suono riparte, invece di fermarsi. Per fermarlo c'è Ferma tutto." />
+
+                <TextBlock Text="Telefono" Style="{StaticResource Section}" Margin="0,14,0,12" />
+                <CheckBox x:Name="PhoneBox" Content="Mostra i suoni su Phone_Box" />
+                <TextBlock Style="{StaticResource Hint}" Margin="28,0,0,0" Text="Li lanci dal telefono. Come collegarlo è nella guida." />
             </StackPanel>
 
             <StackPanel Grid.Column="2">
