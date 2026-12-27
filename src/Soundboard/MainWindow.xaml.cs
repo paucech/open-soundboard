@@ -217,7 +217,7 @@ public partial class MainWindow : Window
     bool Confirm(string question) => MessageBox.Show(this, question + "\n\nI tuoi file originali non vengono toccati.", "Soundboard",
         MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
 
-    // --- Volumi e dispositivi
+    // --- Volumi e impostazioni
 
     void Volume_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
@@ -232,9 +232,9 @@ public partial class MainWindow : Window
         store.Save(config);
     }
 
-    void Devices_Click(object sender, RoutedEventArgs e)
+    void Settings_Click(object sender, RoutedEventArgs e)
     {
-        OpenDialog(new DevicesWindow(config, player.HeadphonesId, player.CableId));
+        OpenDialog(new SettingsWindow(config, player.HeadphonesId, player.CableId));
         ShowWarnings();
     }
 
@@ -266,10 +266,10 @@ public partial class MainWindow : Window
     void ShowWarnings()
     {
         var devices = FindOutputs();
-        CleanMicrophone(config.CleanMicrophone ? player.CableId : null);
+        CleanMicrophone(config.CleanMicrophone && config.Calibration is not null ? player.CableId : null);
 
         var lines = new List<string>();
-        if (!devices.Any(d => d.Id == player.HeadphonesId)) lines.Add("Cuffie non trovate: scegline altre da Dispositivi.");
+        if (!devices.Any(d => d.Id == player.HeadphonesId)) lines.Add("Cuffie non trovate: scegline altre da Impostazioni.");
         if (!devices.Any(d => d.Id == player.CableId)) lines.Add("Gli amici non sentono i suoni: VB-Cable non trovato.");
         else if (microphone.Problem is { } problem) lines.Add(problem);
         if (notice is not null) lines.Add(notice);
@@ -293,6 +293,7 @@ public partial class MainWindow : Window
             guarded = cableId;
             App.StartGuard(cableId);
         }
+        if (config.Calibration is not null) microphone.Calibration = config.Calibration;
         microphone.OutputId = cableId;
     }
 

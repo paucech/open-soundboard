@@ -7,28 +7,36 @@ Apri `pubblicato\Soundboard.exe` e lasciala aperta mentre giochi. Per averla sul
 | Cosa vuoi fare | Come |
 |---|---|
 | Aggiungere un suono | Trascina il file nella finestra, o fai clic sul riquadro tratteggiato. Vanno bene MP3, WAV, M4A e MP4. Se dura più di 10 secondi scegli subito quale pezzo usare |
-| Lanciarlo | Premi il suo tasto, da `Alt+1` a `Alt+5`, o fai clic. Lo stesso tasto lo ferma, un altro suono prende il suo posto |
+| Lanciarlo | Premi il suo tasto, da `Alt+1` in poi, o fai clic. Lo stesso tasto lo ferma, un altro suono prende il suo posto |
 | Passare al gruppo dopo | `Alt+6`. Il nome del gruppo lo senti solo tu |
 | Cambiare nome, colore, emoji o tasto | Clic destro sul suono, **Modifica** |
 | Usare un altro pezzo del file | Clic destro sul suono, **Taglia** |
 | Spostare o eliminare un suono | Clic destro sul suono |
 | Creare un gruppo | **+ gruppo**. Per rinominarlo, spostarlo o eliminarlo: clic destro |
 | Regolare il volume | I due cursori in basso: **Io** è quello che senti tu, **Amici** quello che sentono loro |
-| Cambiare `Alt+6` | **Dispositivi**, in fondo |
+| Avere più suoni con un tasto | **Impostazioni**, **Suoni con un tasto in ogni gruppo**: fino a 12. Chi non aveva un tasto lo prende da solo |
+| Cambiare la combinazione, per esempio da `Alt` a `Ctrl` | **Impostazioni**, **Tasto del primo suono**: premi quello nuovo. Gli altri suoni seguono sulla tastiera, in tutti i gruppi |
+| Cambiare `Alt+6` | **Impostazioni**, **Tasto per il gruppo dopo** |
 
-I tasti valgono solo per il gruppo aperto. Dal sesto suono di un gruppo in poi il tasto lo scegli tu, oppure usi il clic.
+I tasti valgono solo per il gruppo aperto. Con i numeri si arriva a 9 suoni, perché uno serve a cambiare gruppo; per averne 12 parti da `F1` o `Alt+F1`, che salta `Alt+F4`. I suoni in più si lanciano con un clic. I tasti che hai scelto a mano su un singolo suono non cambiano.
 
 I suoni sono copie, in `Musica\Soundboard`: i tuoi file non vengono mai toccati. Per una copia di sicurezza basta copiare quella cartella.
 
 ## Togliere i rumori dalla tua voce
 
-Ventola, fruscio e tasti spariscono, i suoni della Soundboard restano come sono.
+Quando non parli, ventola, fruscio e tasti spariscono. Mentre parli si abbassano soltanto: un tasto battuto forte si può sentire sotto la voce. I suoni della Soundboard restano come sono.
 
-1. Apri **Dispositivi** e premi **Prova** accanto a **Togli i rumori dalla mia voce**.
-2. Per 5 secondi parla e scrivi sulla tastiera. Poi riascolti la tua voce, prima com'era e poi ripulita. La senti solo tu. Rifallo anche parlando piano: una voce molto bassa può sparire insieme ai rumori.
-3. Se ti piace, spunta la casella e premi **Salva**.
+La pulizia va calibrata sul tuo microfono, una volta sola:
 
-Finché è accesa, la tua voce passa da Soundboard e arriva circa un decimo di secondo dopo. Quando chiudi il programma torna quella normale.
+1. Apri **Impostazioni** e premi **Calibra**, accanto a **Togli i rumori dalla mia voce**.
+2. Per 20 secondi **non parlare**: scrivi, clicca e muovi il mouse come in partita, con la ventola accesa.
+3. Per altri 10 secondi **parla** come in partita, senza scrivere.
+4. Riascolti il risultato, prima com'era e poi ripulito. Lo senti solo tu, poi la registrazione viene cancellata.
+5. Se ti piace, premi **Salva**.
+
+Rifallo se cambi microfono, lo sposti o ne cambi il volume in Windows. Se parli molto più piano di quando hai calibrato, qualche parola si può perdere.
+
+Finché è accesa, la tua voce passa da Soundboard e arriva circa un decimo e mezzo di secondo dopo. Quando chiudi il programma torna quella normale.
 
 In Gestione attività vedrai due Soundboard: la seconda ridà la voce agli amici se la prima si chiude male. Se chiudi con il microfono staccato, resta lì finché non lo ricolleghi. Per chiudere il programma usa la **X**, non Gestione attività: potrebbe fermarle tutte e due.
 
@@ -36,14 +44,15 @@ In Gestione attività vedrai due Soundboard: la seconda ridà la voce agli amici
 
 | Problema | Cosa fare |
 |---|---|
-| Gli amici sentono te ma non i suoni | Su Discord spegni la riduzione del rumore. Poi, in chiamata, apri **Dispositivi** e premi **Prova** accanto a **Dove sentono gli amici**: devono sentire quattro note |
+| Gli amici sentono te ma non i suoni | Su Discord spegni la riduzione del rumore. Poi, in chiamata, apri **Impostazioni** e premi **Prova** accanto a **Dove sentono gli amici**: devono sentire quattro note |
 | L'inizio dei suoni è tagliato | Su Discord disattiva la sensibilità automatica e abbassa la soglia |
 | Gli amici non sentono né te né i suoni | Su Discord il dispositivo di input deve essere **CABLE Output** |
 | Gli amici sentono i suoni ma non te | In Windows deve essere acceso **Ascolta il dispositivo**: vedi il punto 3 qui sotto. Se hai usato la pulizia della voce, guarda anche la riga dopo |
 | Non ti sentono più dopo aver usato la pulizia della voce, per esempio se il PC si è spento di colpo | Collega il microfono e apri Soundboard con la pulizia accesa: dopo qualche secondo ti sentono, e poi anche quando la chiudi. Se hai fretta, su Discord scegli direttamente il microfono TONOR: ti sentono subito, ma senza i suoni |
-| Tu non senti i suoni | **Dispositivi**, **Dove senti tu**: scegli le cuffie e premi **Prova** |
+| La pulizia taglia pezzi della tua voce, o lascia passare i tasti | **Impostazioni**, **Calibra** di nuovo, con il microfono più vicino alla bocca e più lontano dalla tastiera |
+| Tu non senti i suoni | **Impostazioni**, **Dove senti tu**: scegli le cuffie e premi **Prova** |
 | Su un suono c'è scritto «già usato» | Quel tasto lo usa un altro programma. Clic destro, **Modifica**, e scegline un altro |
-| Con `Alt+1` cambia anche l'arma | Clic destro sul suono, **Modifica**, e prova `Alt+F1` |
+| Con `Alt+1` cambia anche l'arma | **Impostazioni**, **Tasto del primo suono**, e prova `Alt+F1` |
 
 ## Da fare una volta sola
 

@@ -4,19 +4,17 @@ using NAudio.Wave;
 namespace Soundboard;
 
 /// La voce ripulita, in fila per l'uscita verso gli amici.
-public sealed class CleanVoice : IDisposable
+public sealed class CleanVoice(Calibration calibration) : IDisposable
 {
     static readonly byte[] Spare = new byte[2 * NoiseFilter.Frame * sizeof(float)];
 
-    readonly NoiseFilter filter = new();
+    readonly NoiseFilter filter = new(calibration);
     readonly float[] frame = new float[NoiseFilter.Frame];
     readonly BufferedWaveProvider queue = new(WaveFormat.CreateIeeeFloatWaveFormat(NoiseFilter.Rate, 1));
     int filled;
 
-    public CleanVoice() => Output = queue.ToSampleProvider().ToStereo();
-
     /// Non finisce mai: senza voce dà silenzio.
-    public ISampleProvider Output { get; }
+    public ISampleProvider Output => field ??= queue.ToSampleProvider().ToStereo();
 
     /// Quanti campioni sono arrivati finora dal microfono.
     public long Received { get; private set; }

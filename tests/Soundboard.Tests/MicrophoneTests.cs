@@ -225,6 +225,19 @@ public sealed class MicrophoneTests : IDisposable
     }
 
     [Fact]
+    public void Ricalibrando_riparte_con_la_regolazione_nuova()
+    {
+        Start();
+        microphone.Calibration = new(16, 0.9f);
+        microphone.Check();
+        Assert.Equal(2, captures);
+        Second();
+        Assert.Equal(["cavo"], muted);
+        Assert.Equal(1, capturesOpen);
+        Assert.Null(microphone.Problem);
+    }
+
+    [Fact]
     public void Cambiando_uscita_ridà_la_voce_su_quella_di_prima()
     {
         Start();

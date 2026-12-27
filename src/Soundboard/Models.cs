@@ -39,6 +39,9 @@ public class AppConfig
 {
     public List<SoundGroup> Groups { get; set; } = [];
     public int ActiveGroup { get; set; }
+    /// Il tasto del primo suono di ogni gruppo: gli altri seguono sulla tastiera.
+    public Hotkey FirstHotkey { get; set; } = new(ModifierKeys.Alt, Key.D1);
+    public int SoundsPerGroup { get; set; } = 5;
     public Hotkey NextGroupHotkey { get; set; } = new(ModifierKeys.Alt, Key.D6);
     public float MyVolume { get; set; } = 0.5f;
     public float FriendsVolume { get; set; } = 0.5f;
@@ -46,6 +49,8 @@ public class AppConfig
     public string? HeadphonesId { get; set; }
     public string? CableId { get; set; }
     public bool CleanMicrophone { get; set; }
+    /// Vuota finché l'utente non calibra: fino ad allora la pulizia resta spenta.
+    public Calibration? Calibration { get; set; }
 
     [JsonIgnore] public SoundGroup Active => Groups[ActiveGroup];
 }

@@ -13,17 +13,21 @@ static class Voices
     /// Prima della frase ci sono due secondi di silenzio.
     public const int Start = 2 * Rate;
 
-    static readonly Lazy<float[]> speech = new(Synthesize);
+    static readonly Lazy<float[]> speech = new(() => Synthesize("Sono sul sito B, ne ho visti due in fondo al corridoio. Aspettate che lancio il fumo e poi entriamo."));
     public static float[] Speech => speech.Value;
 
-    static float[] Synthesize()
+    /// Quello che si dice per calibrare: altre parole.
+    static readonly Lazy<float[]> sample = new(() => Synthesize("Sinistra, sinistra! Subito dopo, fermi. Che schifo, sei scarso. Zitto, sento i passi, forse è dietro di noi."));
+    public static float[] Sample => sample.Value;
+
+    static float[] Synthesize(string text)
     {
         var pcm = new MemoryStream();
         using (var synthesizer = new SpeechSynthesizer())
         {
             synthesizer.SelectVoice(synthesizer.GetInstalledVoices(new CultureInfo("it-IT"))[0].VoiceInfo.Name);
             synthesizer.SetOutputToAudioStream(pcm, new SpeechAudioFormatInfo(Rate, AudioBitsPerSample.Sixteen, AudioChannel.Mono));
-            synthesizer.Speak("Sono sul sito B, ne ho visti due in fondo al corridoio. Aspettate che lancio il fumo e poi entriamo.");
+            synthesizer.Speak(text);
         }
         var bytes = pcm.ToArray();
         var samples = new float[(Start + bytes.Length / 2) / NoiseFilter.Frame * NoiseFilter.Frame];
@@ -32,20 +36,20 @@ static class Voices
     }
 
     /// Rumore continuo: a -65 dB è il fruscio di una stanza silenziosa, a -40 una ventola.
-    public static float[] Hiss(double db)
+    public static float[] Hiss(double db, int length = 0)
     {
         var random = new Random(1);
-        var samples = new float[Speech.Length];
+        var samples = new float[length > 0 ? length : Speech.Length];
         var low = 0.0;
         for (var i = 0; i < samples.Length; i++) samples[i] = (float)(low = low * 0.95 + random.NextDouble() * 2 - 1);
         return ToLevel(samples, db, Rms(samples));
     }
 
     /// Una tastiera meccanica: pressione e rilascio, con schiocco, tonfo della scrivania e plastica che risuona.
-    public static float[] Keys(double peakDb)
+    public static float[] Keys(double peakDb, int seed = 2, int length = 0)
     {
-        var random = new Random(2);
-        var samples = new float[Speech.Length];
+        var random = new Random(seed);
+        var samples = new float[length > 0 ? length : Speech.Length];
         for (var at = Rate / 5; at < samples.Length - Rate / 4; at += random.Next(Rate / 10, Rate / 4))
         {
             Hit(at, 1);
@@ -66,6 +70,25 @@ static class Voices
         }
     }
 
+    /// Tasti che fanno rimbombare la scrivania su cui sta il microfono.
+    public static float[] Thumps(double peakDb, int seed = 3, int length = 0)
+    {
+        var random = new Random(seed);
+        var samples = new float[length > 0 ? length : Speech.Length];
+        for (var at = Rate / 5; at < samples.Length - Rate / 4; at += random.Next(Rate / 10, Rate / 4))
+        {
+            double desk = 90 + 120 * random.NextDouble(), plastic = 1500 + 2600 * random.NextDouble();
+            for (var i = 0; i < Rate / 5; i++)
+            {
+                var t = (double)i / Rate;
+                samples[at + i] += (float)(0.6 * (random.NextDouble() * 2 - 1) * Math.Exp(-t / 0.004)
+                    + Math.Sin(2 * Math.PI * desk * t) * Math.Exp(-t / 0.045)
+                    + 0.4 * Math.Sin(2 * Math.PI * plastic * t) * Math.Exp(-t / 0.008));
+            }
+        }
+        return ToLevel(samples, peakDb, samples.Max(Math.Abs));
+    }
+
     public static float[] Mix(params float[][] parts)
     {
         var mix = new float[parts[0].Length];
@@ -82,6 +105,9 @@ static class Voices
         foreach (var sample in samples) squares += (double)sample * sample;
         return Math.Sqrt(squares / samples.Length);
     }
+
+    /// Lo stesso suono a un altro volume medio, misurato da un certo punto in poi.
+    public static float[] At(float[] samples, double db, int from = 0) => ToLevel(samples, db, Rms(samples.AsSpan(from)));
 
     static float[] ToLevel(float[] samples, double db, double now)
     {

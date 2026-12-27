@@ -35,6 +35,76 @@ public class LibraryTests
         Assert.Null(Library.FirstFreeHotkey(Config(group), group));
     }
 
+    static string Keys(string first, int count, string next) => string.Join(" ", Library.SoundKeys(Key_(first), count, Key_(next)));
+
+    static Hotkey Key_(string text) => text.Split('+') is [var modifiers, var key]
+        ? new(Enum.Parse<ModifierKeys>(modifiers), Enum.Parse<Key>(key)) : new(ModifierKeys.None, Enum.Parse<Key>(text));
+
+    [Theory]
+    [InlineData("Alt+D1", 5, "Alt+D6", "Alt+1 Alt+2 Alt+3 Alt+4 Alt+5")]
+    [InlineData("Alt+D1", 9, "Alt+D6", "Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Alt+7 Alt+8 Alt+9 Alt+0")] // salta il cambio gruppo
+    [InlineData("Alt+D1", 12, "Alt+D6", "Alt+1 Alt+2 Alt+3 Alt+4 Alt+5 Alt+7 Alt+8 Alt+9 Alt+0")] // la fila finisce
+    [InlineData("Control+NumPad8", 3, "Alt+D6", "Ctrl+Num8 Ctrl+Num9 Ctrl+Num0")]
+    [InlineData("F5", 3, "Alt+D6", "F5 F6 F7")]
+    [InlineData("Alt+F3", 2, "Alt+D6", "Alt+F3 Alt+F5")] // Alt+F4 chiude i giochi
+    [InlineData("Alt+Q", 3, "Alt+D6", "")]
+    public void La_fila_dei_tasti(string first, int count, string next, string expected) => Assert.Equal(expected, Keys(first, count, next));
+
+    [Fact]
+    public void Con_piu_suoni_per_gruppo_anche_i_nuovi_hanno_il_tasto()
+    {
+        var group = Group("a", Sound(Alt(2)), Sound(Alt(1)), Sound(Alt(3)), Sound(Alt(4)), Sound(Alt(5)), Sound());
+        var config = Config(group);
+
+        Library.ChangeKeys(config, Alt(1), 7, Alt(6));
+
+        Assert.Equal([Alt(2), Alt(1), Alt(3), Alt(4), Alt(5), Alt(7)], group.Sounds.Select(s => s.Hotkey!.Value)); // chi l'aveva lo tiene
+        Assert.Equal(Alt(8), Library.FirstFreeHotkey(config, group));
+    }
+
+    [Fact]
+    public void Con_meno_suoni_per_gruppo_gli_ultimi_perdono_il_tasto()
+    {
+        var group = Group("a", Sound(Alt(1)), Sound(Alt(2)), Sound(Alt(3)));
+        Library.ChangeKeys(Config(group), Alt(1), 2, Alt(6));
+        Assert.Equal([Alt(1), Alt(2), null], group.Sounds.Select(s => s.Hotkey));
+    }
+
+    [Fact]
+    public void Cambiando_combinazione_cambia_in_tutti_i_gruppi_ma_non_i_tasti_scelti_a_mano()
+    {
+        Hotkey Ctrl(int digit) => new(ModifierKeys.Control, Key.D0 + digit);
+        var special = new Hotkey(ModifierKeys.None, Key.F9);
+        var a = Group("a", Sound(Alt(1)), Sound(special), Sound(Alt(3)));
+        var b = Group("b", Sound(Ctrl(2)), Sound(Alt(2)), Sound(Alt(1)));
+        var config = Config(a, b);
+
+        Library.ChangeKeys(config, Ctrl(1), 5, Alt(6));
+
+        Assert.Equal([Ctrl(1), special, Ctrl(3)], a.Sounds.Select(s => s.Hotkey!.Value));
+        Assert.Equal([Ctrl(2), Ctrl(3), Ctrl(1)], b.Sounds.Select(s => s.Hotkey!.Value)); // Ctrl+2 era già preso: va al primo libero
+        Assert.Equal((Ctrl(1), 5), (config.FirstHotkey, config.SoundsPerGroup));
+    }
+
+    [Fact]
+    public void Il_cambio_gruppo_puo_prendere_il_posto_di_un_suono()
+    {
+        var group = Group("a", Sound(Alt(1)), Sound(Alt(2)), Sound(Alt(3)));
+        var config = Config(group);
+        Library.ChangeKeys(config, Alt(1), 5, Alt(2));
+        Assert.Equal([Alt(1), Alt(3), Alt(4)], group.Sounds.Select(s => s.Hotkey!.Value));
+        Assert.Equal(Alt(2), config.NextGroupHotkey);
+    }
+
+    /// Chi ha tolto un tasto apposta non se lo ritrova salvando altre impostazioni.
+    [Fact]
+    public void Se_i_tasti_non_cambiano_i_suoni_restano_come_sono()
+    {
+        var group = Group("a", Sound(Alt(1)), Sound());
+        Library.ChangeKeys(Config(group), Alt(1), 5, new(ModifierKeys.Alt, Key.D0));
+        Assert.Equal([Alt(1), null], group.Sounds.Select(s => s.Hotkey));
+    }
+
     [Fact]
     public void Tasto_doppio_vietato_nel_gruppo_ma_non_tra_gruppi()
     {
@@ -52,11 +122,12 @@ public class LibraryTests
     public void Il_tasto_cambia_gruppo_non_va_ai_suoni_e_viceversa()
     {
         var a = Group("a");
-        var config = Config(a, Group("b", Sound(Alt(4))));
+        var config = Config(a, Group("b", Sound(Alt(4)), Sound(Alt(9))));
 
         Assert.False(Library.IsFree(config, a, Alt(6), except: null));
-        Assert.False(Library.IsFreeForNextGroup(config, Alt(4)));
-        Assert.True(Library.IsFreeForNextGroup(config, Alt(5)));
+        Assert.False(Library.IsFreeForNextGroup(config, Alt(9))); // scelto a mano, fuori dalla fila
+        Assert.True(Library.IsFreeForNextGroup(config, Alt(4))); // la fila si sposta e lo lascia libero
+        Assert.True(Library.IsFreeForNextGroup(config, Alt(8)));
 
         config.NextGroupHotkey = Alt(1);
         Assert.Equal(Alt(2), Library.FirstFreeHotkey(config, a));

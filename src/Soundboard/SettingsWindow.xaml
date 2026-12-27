@@ -1,0 +1,75 @@
+<Window x:Class="Soundboard.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Soundboard"
+        Title="Impostazioni" Width="880" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Background="{StaticResource Case}" Foreground="{StaticResource Text}" FontFamily="{StaticResource Face}" FontSize="15">
+    <Window.Resources>
+        <Style x:Key="Section" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,6,0,0" />
+            <Setter Property="Foreground" Value="{StaticResource Quiet}" />
+        </Style>
+    </Window.Resources>
+    <DockPanel Margin="24,20,24,20">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button Content="Annulla" IsCancel="True" Margin="0,0,8,0" />
+            <Button x:Name="SaveButton" Content="Salva" IsDefault="True" Click="Save_Click" />
+        </StackPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition />
+                <ColumnDefinition Width="40" />
+                <ColumnDefinition />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel>
+                <TextBlock Text="Audio" Style="{StaticResource Section}" />
+                <Label Content="Dove senti _tu" Target="{Binding ElementName=HeadphonesList}" Padding="0,12,0,6" />
+                <DockPanel>
+                    <Button x:Name="TestHeadphones" DockPanel.Dock="Right" Content="Prova" Margin="8,0,0,0" Click="Test_Click"
+                            AutomationProperties.Name="Prova dove senti tu" />
+                    <ComboBox x:Name="HeadphonesList" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Field_Changed" />
+                </DockPanel>
+
+                <Label Content="Dove sentono gli _amici" Target="{Binding ElementName=CableList}" Padding="0,14,0,6" />
+                <DockPanel>
+                    <Button x:Name="TestCable" DockPanel.Dock="Right" Content="Prova" Margin="8,0,0,0" Click="Test_Click"
+                            AutomationProperties.Name="Prova dove sentono gli amici" />
+                    <ComboBox x:Name="CableList" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Field_Changed" />
+                </DockPanel>
+                <TextBlock Style="{StaticResource Hint}"
+                           Text="Questa prova la sentono solo gli amici in chiamata. Se non arriva, spegni la riduzione del rumore di Discord: Krisp cancella i suoni." />
+                <TextBlock x:Name="Problem" Style="{StaticResource Hint}" Foreground="{StaticResource Wrong}" AutomationProperties.LiveSetting="Assertive" />
+            </StackPanel>
+
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="Tasti" Style="{StaticResource Section}" />
+                <Label Content="Suoni con un tasto in _ogni gruppo" Target="{Binding ElementName=CountList}" Padding="0,12,0,6" />
+                <ComboBox x:Name="CountList" SelectionChanged="Field_Changed" />
+
+                <Label Content="Tasto del _primo suono" Target="{Binding ElementName=FirstField}" Padding="0,14,0,6" />
+                <local:HotkeyBox x:Name="FirstField" />
+                <TextBlock x:Name="FirstHint" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite" />
+
+                <Label Content="Tasto per il _gruppo dopo" Target="{Binding ElementName=NextField}" Padding="0,14,0,6" />
+                <local:HotkeyBox x:Name="NextField" />
+                <TextBlock x:Name="NextHint" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite" />
+
+                <TextBlock Text="La tua voce" Style="{StaticResource Section}" Margin="0,24,0,12" />
+                <DockPanel>
+                    <Button x:Name="CalibrateButton" DockPanel.Dock="Right" Content="Calibra" Margin="8,0,0,0" Click="Calibrate_Click"
+                            AutomationProperties.Name="Calibra la pulizia della voce" />
+                    <CheckBox x:Name="CleanMicrophone" Content="Togli i _rumori dalla mia voce" VerticalAlignment="Center" />
+                </DockPanel>
+                <TextBlock x:Name="MicrophoneHint" Style="{StaticResource Hint}" AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+        </Grid>
+    </DockPanel>
+</Window>

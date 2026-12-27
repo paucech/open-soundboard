@@ -2,6 +2,8 @@ namespace Soundboard.Tests;
 
 public class CleanVoiceTests
 {
+    static readonly Calibration Usual = Calibration.Find(Voices.Hiss(-65), Voices.Mix(Voices.Speech, Voices.Hiss(-65)))!.Value.Best;
+
     /// Il microfono scrive a pezzi mentre il cavo legge col suo orologio, e il programma non può metterli d'accordo.
     [Theory]
     [InlineData(480, 1)]
@@ -16,7 +18,7 @@ public class CleanVoiceTests
         var loudest = Enumerable.Range(1, noisy.Length / 4800 - 1).MaxBy(i => Voices.Db(noisy.AsSpan(i * 4800, 4800)));
         float[] spoken = [.. noisy, .. noisy, .. noisy, .. noisy[..((loudest + 1) * 4800)]]; // finisce mentre si parla
 
-        using var voice = new CleanVoice();
+        using var voice = new CleanVoice(Usual);
         var heard = Listen(voice, spoken, chunk, speed);
 
         var late = Array.FindLastIndex(Read(voice, NoiseFilter.Rate), s => s != 0);
@@ -33,7 +35,7 @@ public class CleanVoiceTests
     public void Nessun_buco_dentro_le_parole(double speed)
     {
         var noisy = Voices.Mix(Voices.Speech, Voices.Hiss(-65));
-        using var voice = new CleanVoice();
+        using var voice = new CleanVoice(Usual);
         var heard = Listen(voice, [.. noisy, .. noisy, .. noisy, .. noisy], NoiseFilter.Frame, speed);
 
         var holes = 0;
@@ -51,14 +53,14 @@ public class CleanVoiceTests
     [Fact]
     public void Senza_microfono_l_uscita_resta_aperta_e_muta()
     {
-        using var voice = new CleanVoice();
+        using var voice = new CleanVoice(Usual);
         Assert.DoesNotContain(Read(voice, 4800), s => s != 0);
     }
 
     [Fact]
     public void Un_pezzo_arrivato_dopo_la_chiusura_non_fa_crollare_il_programma()
     {
-        var voice = new CleanVoice();
+        var voice = new CleanVoice(Usual);
         voice.Dispose();
         Assert.Throws<ObjectDisposedException>(() => voice.Write(new float[NoiseFilter.Frame]));
     }

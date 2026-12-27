@@ -4,55 +4,87 @@ public class NoiseFilterTests
 {
     const int Tenth = NoiseFilter.Rate / 10;
     const int Settled = NoiseFilter.Rate; // RNNoise ci mette quasi un secondo a conoscere la stanza
+    const int Long = 15 * NoiseFilter.Rate;
 
-    /// Il rumore di una stanza silenziosa.
-    static float[] Quiet => Voices.Hiss(-65);
-
-    [Fact]
-    public void La_voce_passa_allo_stesso_volume()
+    /// I rumori sotto la voce: ventola, tasti secchi e tasti che rimbombano, in dB. I tasti sono picchi.
+    public static TheoryData<double, double, double?, double?> Rooms => new()
     {
-        var clean = NoiseFilter.Clean(Voices.Mix(Voices.Speech, Quiet));
-        Assert.Equal(Voices.Db(Voices.Speech.AsSpan(Voices.Start)), Voices.Db(clean.AsSpan(Voices.Start)), 1.0);
+        { -26, -65, null, null }, // microfono alto, stanza silenziosa
+        { -26, -40, -15, null },
+        { -50, -59, null, null }, // microfono basso, com'è quello dell'utente
+        { -50, -59, -30, null },
+        { -50, -59, null, -30 },
+        { -50, -65, -20, null }, // tasti molto più forti della voce
+        { -50, -59, null, -20 },
+        { -58, -70, -30, null },
+    };
+
+    static float[] Noise(double fan, double? keys, double? thumps, int seed, int length)
+    {
+        var noise = Voices.Hiss(fan, length);
+        if (keys is { } peak) noise = Voices.Mix(noise, Voices.Keys(peak, seed, length));
+        if (thumps is { } low) noise = Voices.Mix(noise, Voices.Thumps(low, seed, length));
+        return noise;
+    }
+
+    /// Come fa l'utente: prima solo rumori, poi la voce senza scrivere.
+    static (Calibration Best, double Kept, double Left) Calibrate(double level, double fan, double? keys, double? thumps)
+    {
+        var voice = Voices.At(Voices.Sample, level, Voices.Start);
+        return Calibration.Find(Noise(fan, keys, thumps, seed: 7, Long), Voices.Mix(voice, Voices.Hiss(fan, voice.Length)))!.Value;
+    }
+
+    static readonly Calibration Usual = Calibrate(-26, -65, null, null).Best;
+
+    [Theory, MemberData(nameof(Rooms))]
+    public void Una_volta_calibrata_la_voce_passa_e_i_rumori_no(double level, double fan, double? keys, double? thumps)
+    {
+        var (calibration, kept, left) = Calibrate(level, fan, keys, thumps);
+        Assert.InRange(kept, 0.9, 1);
+        Assert.InRange(left, 0, 0.05);
+
+        // Altre parole e altri tasti rispetto a quelli della calibrazione.
+        var voice = Voices.At(Voices.Speech, level, Voices.Start);
+        var clean = NoiseFilter.Clean(Voices.Mix(voice, Voices.Hiss(fan)), calibration);
+        Assert.Equal(level, Voices.Db(clean.AsSpan(Voices.Start)), 2.0);
+
+        var silent = NoiseFilter.Clean(Noise(fan, keys, thumps, seed: 11, Long), calibration).Skip(Settled).ToList();
+        Assert.InRange(silent.Count(s => s != 0) / (double)silent.Count, 0, 0.05);
     }
 
     /// «Sono», «sito», «sinistra»: la S somiglia a un fruscio, ma deve arrivare.
     [Fact]
     public void La_S_iniziale_non_si_perde()
     {
-        var clean = NoiseFilter.Clean(Voices.Mix(Voices.Speech, Quiet));
+        var clean = NoiseFilter.Clean(Voices.Mix(Voices.Speech, Voices.Hiss(-65)), Usual);
         var first = Array.FindIndex(Voices.Speech, s => Math.Abs(s) > 0.01);
-        Assert.Equal(Voices.Db(Voices.Speech.AsSpan(first, Tenth)), Voices.Db(clean.AsSpan(first + NoiseFilter.Frame, Tenth)), 1.5);
-    }
-
-    /// La voce è a -26 dB: sotto i -50 non si sente quasi più niente.
-    [Theory]
-    [InlineData(-65, null)] // solo il fruscio della stanza
-    [InlineData(-40, null)] // una ventola
-    [InlineData(-65, -20)]  // tasti
-    [InlineData(-75, -15)]  // tasti forti, in una stanza silenziosissima
-    [InlineData(-65, -10)]  // tasti forti quanto la voce
-    [InlineData(-40, -10)]  // tutto insieme
-    public void Fondo_e_tasti_spariscono(int hiss, int? keys)
-    {
-        var noise = Voices.Hiss(hiss);
-        if (keys is { } peak) noise = Voices.Mix(noise, Voices.Keys(peak));
-        var levels = NoiseFilter.Clean(noise).Skip(Settled).Chunk(NoiseFilter.Frame).Select(f => Voices.Db(f)).Order().ToList();
-        Assert.InRange(levels[levels.Count * 99 / 100], double.NegativeInfinity, -50);
+        Assert.Equal(Voices.Db(Voices.Speech.AsSpan(first, Tenth)), Voices.Db(clean.AsSpan(first, Tenth)), 1.5);
     }
 
     [Fact]
     public void Ripulisce_una_registrazione_di_qualsiasi_durata()
     {
-        Assert.Equal(1000, NoiseFilter.Clean(new float[1000]).Length);
-        Assert.Empty(NoiseFilter.Clean([]));
+        Assert.Equal(1000, NoiseFilter.Clean(new float[1000], Usual).Length);
+        Assert.Empty(NoiseFilter.Clean([], Usual));
     }
 
     [Fact]
     public void Dice_quando_c_è_voce()
     {
-        using var filter = new NoiseFilter();
-        var heard = Voices.Mix(Voices.Speech, Quiet).Chunk(NoiseFilter.Frame).Select(filter.Process).ToList();
+        using var filter = new NoiseFilter(Usual);
+        var heard = Voices.Mix(Voices.Speech, Voices.Hiss(-65)).Chunk(NoiseFilter.Frame).Select(filter.Process).ToList();
         Assert.DoesNotContain(true, heard[(Settled / NoiseFilter.Frame)..(Voices.Start / NoiseFilter.Frame)]);
         Assert.True(heard.Count(h => h) > 200);
+    }
+
+    /// Se quando toccava alla voce non ha parlato nessuno, meglio dirlo che regolarsi sul fruscio.
+    [Fact]
+    public void Senza_una_voce_non_si_calibra()
+    {
+        var noise = Noise(-59, -30, null, seed: 7, Long);
+        Assert.Null(Calibration.Find(noise, Voices.Hiss(-59)));
+        Assert.Null(Calibration.Find(noise, Noise(-59, -30, null, seed: 8, Long)));
+        Assert.Null(Calibration.Find(noise, new float[Long]));
+        Assert.Null(Calibration.Find(noise, []));
     }
 }

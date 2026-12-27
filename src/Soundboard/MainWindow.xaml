@@ -21,7 +21,7 @@
         </DockPanel>
 
         <DockPanel DockPanel.Dock="Bottom" Margin="24,8,24,18">
-            <Button DockPanel.Dock="Right" Content="Dispositivi" Margin="28,0,0,0" Click="Devices_Click" />
+            <Button DockPanel.Dock="Right" Content="Impostazioni" Margin="28,0,0,0" Click="Settings_Click" />
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
