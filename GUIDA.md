@@ -25,12 +25,12 @@ I suoni sono copie, in `Musica\Soundboard`: i tuoi file non vengono mai toccati.
 Ventola, fruscio e tasti spariscono, i suoni della Soundboard restano come sono.
 
 1. Apri **Dispositivi** e premi **Prova** accanto a **Togli i rumori dalla mia voce**.
-2. Per 5 secondi parla e scrivi sulla tastiera. Poi ti riascolti, prima com'eri e poi ripulito. Lo senti solo tu.
+2. Per 5 secondi parla e scrivi sulla tastiera. Poi ti riascolti, prima com'eri e poi ripulito. Lo senti solo tu. Rifallo anche parlando piano: una voce molto bassa può sparire insieme ai rumori.
 3. Se ti piace, spunta la casella e premi **Salva**.
 
 Finché è accesa, la tua voce passa da Soundboard e arriva circa un decimo di secondo dopo. Quando chiudi il programma torna quella normale.
 
-In Gestione attività vedrai due Soundboard: la seconda ridà la voce agli amici se la prima si blocca.
+In Gestione attività vedrai due Soundboard: la seconda ridà la voce agli amici se la prima si chiude male. Se chiudi con il microfono staccato, resta lì finché non lo ricolleghi. Per chiudere il programma usa la **X**, non Gestione attività: potrebbe fermarle tutte e due.
 
 ## Se qualcosa non va
 
@@ -39,8 +39,8 @@ In Gestione attività vedrai due Soundboard: la seconda ridà la voce agli amici
 | Gli amici sentono te ma non i suoni | Su Discord spegni la riduzione del rumore. Poi, in chiamata, apri **Dispositivi** e premi **Prova** accanto a **Dove sentono gli amici**: devono sentire quattro note |
 | L'inizio dei suoni è tagliato | Su Discord disattiva la sensibilità automatica e abbassa la soglia |
 | Gli amici non sentono né te né i suoni | Su Discord il dispositivo di input deve essere **CABLE Output** |
-| Gli amici sentono i suoni ma non te | In Windows deve essere acceso **Ascolta il dispositivo**: vedi il punto 3 qui sotto |
-| Non ti sentono più dopo che il PC si è spento di colpo | Riapri Soundboard: con la pulizia accesa rimette a posto la voce da sola |
+| Gli amici sentono i suoni ma non te | In Windows deve essere acceso **Ascolta il dispositivo**: vedi il punto 3 qui sotto. Se hai usato la pulizia della voce, guarda anche la riga dopo |
+| Non ti sentono più dopo aver usato la pulizia della voce, per esempio se il PC si è spento di colpo | Collega il microfono e apri Soundboard con la pulizia accesa: dopo qualche secondo ti sentono, e poi anche quando la chiudi. Se hai fretta, su Discord scegli direttamente il microfono TONOR: ti sentono subito, ma senza i suoni |
 | Tu non senti i suoni | **Dispositivi**, **Dove senti tu**: scegli le cuffie e premi **Prova** |
 | Su un suono c'è scritto «già usato» | Quel tasto lo usa un altro programma. Clic destro, **Modifica**, e scegline un altro |
 | Con `Alt+1` cambia anche l'arma | Clic destro sul suono, **Modifica**, e prova `Alt+F1` |
