@@ -23,6 +23,15 @@
         <TextBlock x:Name="Problem" TextWrapping="Wrap" FontSize="14" Margin="0,6,0,0" Foreground="{StaticResource Wrong}"
                    AutomationProperties.LiveSetting="Assertive" />
 
+        <DockPanel Margin="0,14,0,0">
+            <Button x:Name="TestMicrophone" DockPanel.Dock="Right" Content="Prova" Margin="8,0,0,0" Click="TestMicrophone_Click"
+                    AutomationProperties.Name="Prova la pulizia della voce" />
+            <CheckBox x:Name="CleanMicrophone" Content="Togli i _rumori dalla mia voce" VerticalAlignment="Center" />
+        </DockPanel>
+        <TextBlock x:Name="MicrophoneHint" TextWrapping="Wrap" FontSize="14" Margin="0,6,0,0" Foreground="{StaticResource Quiet}"
+                   AutomationProperties.LiveSetting="Polite"
+                   Text="Ventola, fruscio e tasti spariscono, i suoni restano. Con Prova registri 5 secondi e senti la differenza, solo tu." />
+
         <Label Content="Tasto per il _gruppo dopo" Target="{Binding ElementName=HotkeyField}" Padding="0,12,0,6" />
         <local:HotkeyBox x:Name="HotkeyField" />
         <TextBlock x:Name="HotkeyHint" TextWrapping="Wrap" FontSize="14" Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite" />

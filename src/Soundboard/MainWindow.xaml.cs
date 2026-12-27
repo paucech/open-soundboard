@@ -19,6 +19,8 @@ public partial class MainWindow : Window
     readonly AppConfig config;
     readonly Player player = new(Devices.Open);
     readonly GroupVoice voice = new(Devices.Open);
+    readonly Microphone microphone = new(Devices.ListenedMicrophone, Devices.MuteListened, Devices.Capture, Devices.Open);
+    string? guarded; // l'uscita su cui la guardia ridarà la voce
     readonly Dictionary<Guid, Button> pads = [];
     Hotkeys? hotkeys; // ha bisogno della finestra: nasce in OnSourceInitialized
     IReadOnlyList<Hotkey> refused = [];
@@ -40,6 +42,7 @@ public partial class MainWindow : Window
         FriendsSlider.Value = player.FriendsVolume = config.FriendsVolume;
         player.PlayingChanged += ShowPlaying;
         player.OutputFailed += OutputFailed;
+        microphone.ProblemChanged += () => Dispatcher.BeginInvoke(ShowWarnings);
         Warn(setAside is null ? null : $"Le impostazioni erano rovinate e sono ripartite da zero. Il vecchio file è {setAside}");
     }
 
@@ -49,11 +52,13 @@ public partial class MainWindow : Window
         hotkeys = new Hotkeys(new WindowInteropHelper(this).Handle);
         Closing += (_, _) =>
         {
+            microphone.Dispose();
             hotkeys.Dispose();
             player.Dispose();
             voice.Dispose();
         };
         Refresh();
+        microphone.Start();
     }
 
     // --- Suoni
@@ -259,13 +264,25 @@ public partial class MainWindow : Window
         var devices = Devices.List();
         voice.HeadphonesId = player.HeadphonesId = config.HeadphonesId ?? Devices.GuessHeadphones(devices);
         player.CableId = config.CableId ?? Devices.GuessCable(devices);
+        CleanMicrophone(config.CleanMicrophone ? player.CableId : null);
 
         var lines = new List<string>();
         if (!devices.Any(d => d.Id == player.HeadphonesId)) lines.Add("Cuffie non trovate: scegline altre da Dispositivi.");
         if (!devices.Any(d => d.Id == player.CableId)) lines.Add("Gli amici non sentono i suoni: VB-Cable non trovato.");
+        else if (microphone.Problem is { } problem) lines.Add(problem);
         if (notice is not null) lines.Add(notice);
         WarningText.Text = string.Join("\n", lines);
         WarningBar.Visibility = lines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void CleanMicrophone(string? cableId)
+    {
+        if (cableId is not null && cableId != guarded)
+        {
+            guarded = cableId;
+            App.StartGuard(cableId);
+        }
+        microphone.OutputId = cableId;
     }
 
     // --- Schermo e tasti

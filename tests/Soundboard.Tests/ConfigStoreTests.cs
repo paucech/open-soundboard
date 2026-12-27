@@ -45,7 +45,7 @@ public sealed class ConfigStoreTests : IDisposable
         {
             Groups = [new() { Name = "Città" }, new() { Name = "Fail", Sounds = [sound, new() { Name = "senza tasto" }] }],
             ActiveGroup = 1, NextGroupHotkey = new(ModifierKeys.Alt, Key.Oem5),
-            MyVolume = 0.3f, FriendsVolume = 0.8f, HeadphonesId = "{cuffie}", CableId = "{cavo}",
+            MyVolume = 0.3f, FriendsVolume = 0.8f, HeadphonesId = "{cuffie}", CableId = "{cavo}", CleanMicrophone = true,
         });
 
         var (config, setAside) = new ConfigStore(folder).Load();
@@ -56,6 +56,7 @@ public sealed class ConfigStoreTests : IDisposable
         Assert.Equal(new Hotkey(ModifierKeys.Alt, Key.Oem5), config.NextGroupHotkey);
         Assert.Equal((0.3f, 0.8f, "{cuffie}", "{cavo}"),
             (config.MyVolume, config.FriendsVolume, config.HeadphonesId, config.CableId));
+        Assert.True(config.CleanMicrophone);
 
         var read = config.Groups[1].Sounds[0];
         Assert.Equal(sound.Id, read.Id);

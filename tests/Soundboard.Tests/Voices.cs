@@ -1,0 +1,91 @@
+using System.Globalization;
+using System.IO;
+using System.Speech.AudioFormat;
+using System.Speech.Synthesis;
+
+namespace Soundboard.Tests;
+
+/// Voce e rumori finti a 48 kHz, a livelli da microfono.
+static class Voices
+{
+    const int Rate = NoiseFilter.Rate;
+
+    /// Prima della frase ci sono due secondi di silenzio.
+    public const int Start = 2 * Rate;
+
+    static readonly Lazy<float[]> speech = new(Synthesize);
+    public static float[] Speech => speech.Value;
+
+    static float[] Synthesize()
+    {
+        var pcm = new MemoryStream();
+        using (var synthesizer = new SpeechSynthesizer())
+        {
+            synthesizer.SelectVoice(synthesizer.GetInstalledVoices(new CultureInfo("it-IT"))[0].VoiceInfo.Name);
+            synthesizer.SetOutputToAudioStream(pcm, new SpeechAudioFormatInfo(Rate, AudioBitsPerSample.Sixteen, AudioChannel.Mono));
+            synthesizer.Speak("Sono sul sito B, ne ho visti due in fondo al corridoio. Aspettate che lancio il fumo e poi entriamo.");
+        }
+        var bytes = pcm.ToArray();
+        var samples = new float[(Start + bytes.Length / 2) / NoiseFilter.Frame * NoiseFilter.Frame];
+        for (var i = Start; i < samples.Length; i++) samples[i] = BitConverter.ToInt16(bytes, 2 * (i - Start)) / 32768f;
+        return ToLevel(samples, -26, Rms(samples.AsSpan(Start)));
+    }
+
+    /// Rumore continuo: a -65 dB è il fruscio di una stanza silenziosa, a -40 una ventola.
+    public static float[] Hiss(double db)
+    {
+        var random = new Random(1);
+        var samples = new float[Speech.Length];
+        var low = 0.0;
+        for (var i = 0; i < samples.Length; i++) samples[i] = (float)(low = low * 0.95 + random.NextDouble() * 2 - 1);
+        return ToLevel(samples, db, Rms(samples));
+    }
+
+    /// Una tastiera meccanica: pressione e rilascio, con schiocco, tonfo della scrivania e plastica che risuona.
+    public static float[] Keys(double peakDb)
+    {
+        var random = new Random(2);
+        var samples = new float[Speech.Length];
+        for (var at = Rate / 5; at < samples.Length - Rate / 4; at += random.Next(Rate / 10, Rate / 4))
+        {
+            Hit(at, 1);
+            Hit(at + random.Next(Rate / 15, Rate / 9), 0.5);
+        }
+        return ToLevel(samples, peakDb, samples.Max(Math.Abs));
+
+        void Hit(int at, double strength)
+        {
+            double desk = 160 + 120 * random.NextDouble(), plastic = 2200 + 2600 * random.NextDouble();
+            for (var i = 0; i < Rate / 15; i++)
+            {
+                var t = (double)i / Rate;
+                samples[at + i] += (float)(strength * ((random.NextDouble() * 2 - 1) * Math.Exp(-t / 0.003)
+                    + 0.25 * Math.Sin(2 * Math.PI * desk * t) * Math.Exp(-t / 0.02)
+                    + 0.4 * Math.Sin(2 * Math.PI * plastic * t) * Math.Exp(-t / 0.005)));
+            }
+        }
+    }
+
+    public static float[] Mix(params float[][] parts)
+    {
+        var mix = new float[parts[0].Length];
+        foreach (var part in parts)
+            for (var i = 0; i < mix.Length; i++) mix[i] += part[i];
+        return mix;
+    }
+
+    public static double Db(ReadOnlySpan<float> samples) => 20 * Math.Log10(Math.Max(1e-7, Rms(samples)));
+
+    static double Rms(ReadOnlySpan<float> samples)
+    {
+        var squares = 0.0;
+        foreach (var sample in samples) squares += (double)sample * sample;
+        return Math.Sqrt(squares / samples.Length);
+    }
+
+    static float[] ToLevel(float[] samples, double db, double now)
+    {
+        var gain = (float)(Math.Pow(10, db / 20) / now);
+        return Array.ConvertAll(samples, s => s * gain);
+    }
+}

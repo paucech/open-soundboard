@@ -45,6 +45,7 @@ public class AppConfig
     /// Vuoti finché l'utente non sceglie: fino ad allora li indovina Devices.
     public string? HeadphonesId { get; set; }
     public string? CableId { get; set; }
+    public bool CleanMicrophone { get; set; }
 
     [JsonIgnore] public SoundGroup Active => Groups[ActiveGroup];
 }
