@@ -1,5 +1,50 @@
 # Guida alla Soundboard
 
+## Tutti i giorni
+
+Apri `pubblicato\Soundboard.exe` e lasciala aperta mentre giochi. Per averla sul desktop: clic destro sul file, **Invia a > Desktop (crea collegamento)**.
+
+| Cosa vuoi fare | Come |
+|---|---|
+| Aggiungere un suono | Trascina il file nella finestra, o fai clic sul riquadro tratteggiato. Vanno bene MP3, WAV, M4A e MP4. Se dura più di 10 secondi scegli subito quale pezzo usare |
+| Lanciarlo | Premi il suo tasto, da `Alt+1` a `Alt+5`, o fai clic. Lo stesso tasto lo ferma, un altro suono prende il suo posto |
+| Passare al gruppo dopo | `Alt+6`. Il nome del gruppo lo senti solo tu |
+| Cambiare nome, colore, emoji o tasto | Clic destro sul suono, **Modifica** |
+| Usare un altro pezzo del file | Clic destro sul suono, **Taglia** |
+| Spostare o eliminare un suono | Clic destro sul suono |
+| Creare un gruppo | **+ gruppo**. Per rinominarlo, spostarlo o eliminarlo: clic destro |
+| Regolare il volume | I due cursori in basso: **Io** è quello che senti tu, **Amici** quello che sentono loro |
+| Cambiare `Alt+6` | **Dispositivi**, in fondo |
+
+I tasti valgono solo per il gruppo aperto. Dal sesto suono di un gruppo in poi il tasto lo scegli tu, oppure usi il clic.
+
+I suoni sono copie, in `Musica\Soundboard`: i tuoi file non vengono mai toccati. Per una copia di sicurezza basta copiare quella cartella.
+
+## Togliere i rumori dalla tua voce
+
+Ventola, fruscio e tasti spariscono, i suoni della Soundboard restano come sono.
+
+1. Apri **Dispositivi** e premi **Prova** accanto a **Togli i rumori dalla mia voce**.
+2. Per 5 secondi parla e scrivi sulla tastiera. Poi ti riascolti, prima com'eri e poi ripulito. Lo senti solo tu.
+3. Se ti piace, spunta la casella e premi **Salva**.
+
+Finché è accesa, la tua voce passa da Soundboard e arriva circa un decimo di secondo dopo. Quando chiudi il programma torna quella normale.
+
+In Gestione attività vedrai due Soundboard: la seconda ridà la voce agli amici se la prima si blocca.
+
+## Se qualcosa non va
+
+| Problema | Cosa fare |
+|---|---|
+| Gli amici sentono te ma non i suoni | Su Discord spegni la riduzione del rumore. Poi, in chiamata, apri **Dispositivi** e premi **Prova** accanto a **Dove sentono gli amici**: devono sentire quattro note |
+| L'inizio dei suoni è tagliato | Su Discord disattiva la sensibilità automatica e abbassa la soglia |
+| Gli amici non sentono né te né i suoni | Su Discord il dispositivo di input deve essere **CABLE Output** |
+| Gli amici sentono i suoni ma non te | In Windows deve essere acceso **Ascolta il dispositivo**: vedi il punto 3 qui sotto |
+| Non ti sentono più dopo che il PC si è spento di colpo | Riapri Soundboard: con la pulizia accesa rimette a posto la voce da sola |
+| Tu non senti i suoni | **Dispositivi**, **Dove senti tu**: scegli le cuffie e premi **Prova** |
+| Su un suono c'è scritto «già usato» | Quel tasto lo usa un altro programma. Clic destro, **Modifica**, e scegline un altro |
+| Con `Alt+1` cambia anche l'arma | Clic destro sul suono, **Modifica**, e prova `Alt+F1` |
+
 ## Da fare una volta sola
 
 ### 1. Installa VB-Cable, il microfono virtuale
@@ -34,35 +79,24 @@ In **Impostazioni utente > Voce e video** (i nomi possono cambiare un po' con gl
 
 1. Dispositivo di input: **CABLE Output (VB-Audio Virtual Cable)**.
 2. Dispositivo di output: le tue cuffie.
-3. Profilo di input: **Studio**, che non filtra i suoni. Se non lo trovi, disattiva riduzione del rumore, cancellazione dell'eco e controllo automatico del guadagno.
-4. Se l'inizio dei suoni viene tagliato, disattiva la sensibilità automatica e abbassa la soglia.
+3. Profilo di input: **Studio**, che non filtra i suoni. Se non lo trovi, disattiva riduzione del rumore (**Krisp**), cancellazione dell'eco e controllo automatico del guadagno.
 
-## Le due prove
-
-### Su Discord
-
-Con un amico in chiamata, oppure da solo con la prova del microfono in **Voce e video**, che ti fa sentire quello che sentirebbero gli altri.
-
-| Cosa fai | Cosa deve succedere |
-|---|---|
-| Premi **Prova** | Quattro note, in cuffia e su Discord |
-| Parli | La voce arriva chiara e senza un ritardo fastidioso |
-| Chiudi Soundboard e parli | La voce arriva ancora |
-
-### In Valorant, nel poligono
-
-Apri prima Soundboard, poi il gioco.
-
-| Cosa fai | Cosa deve succedere |
-|---|---|
-| Premi `Alt+1` | Partono le quattro note |
-| Guardi l'arma mentre lo premi | **Non** cambia |
-| Tieni premuto `Alt+1` | Il suono parte una volta sola |
-
-Se con `Alt+1` cambia l'arma, prova `Alt+F1`: è il tasto di riserva.
+Krisp va tenuto spento: scambia i suoni per rumore e li cancella. Al suo posto puoi usare la pulizia della voce di Soundboard, che i suoni non li tocca.
 
 ## Per tornare indietro
 
 1. Su Discord rimetti **Microphone (TONOR TC30 Audio Device)** come dispositivo di input.
 2. In `mmsys.cpl`, scheda **Registrazione**, togli la spunta da **Ascolta il dispositivo**.
 3. Per togliere VB-Cable, riapri `VBCABLE_Setup_x64.exe` come amministratore, premi **Remove Driver** e riavvia.
+
+## Se un giorno modifichi il codice
+
+Dalla cartella `Soundboard`, con il programma chiuso:
+
+```powershell
+dotnet test
+```
+
+```powershell
+dotnet publish src/Soundboard -c Release -o pubblicato
+```
