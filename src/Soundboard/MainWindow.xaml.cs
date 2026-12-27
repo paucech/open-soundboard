@@ -57,6 +57,8 @@ public partial class MainWindow : Window
             player.Dispose();
             voice.Dispose();
         };
+        // Spegnendo il PC, Windows può chiudere il programma prima di Closing: la voce va ridata prima di rispondergli.
+        Application.Current.SessionEnding += (_, _) => microphone.Dispose();
         Refresh();
         microphone.Start();
     }
