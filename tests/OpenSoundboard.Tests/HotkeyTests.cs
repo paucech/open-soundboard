@@ -21,6 +21,16 @@ public class HotkeyTests
     public void Si_legge_come_sulla_tastiera(ModifierKeys modifiers, Key key, string text, Key held = Key.None) =>
         Assert.Equal(text, new Hotkey(modifiers, key, held).ToString());
 
+    [Fact]
+    public void Il_prefisso_comune_si_scrive_una_volta_sola()
+    {
+        Hotkey v1 = new(ModifierKeys.None, Key.D1, Key.V), v2 = v1 with { Key = Key.D2 }, alt = new(ModifierKeys.Alt, Key.D3), f9 = new(ModifierKeys.None, Key.F9);
+
+        Assert.Equal("V+", Hotkey.SharedPrefix([alt, v1, v2]));
+        Assert.Equal("", Hotkey.SharedPrefix([v1, v2, f9])); // "F9" sotto "V+" sembrerebbe "V+F9"
+        Assert.Equal("", Hotkey.SharedPrefix([]));
+    }
+
     [Theory]
     [InlineData(ModifierKeys.Alt, 0x4001u)]
     [InlineData(ModifierKeys.Control | ModifierKeys.Alt, 0x4003u)]

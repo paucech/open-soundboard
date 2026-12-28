@@ -47,7 +47,9 @@ Un riquadro sopra il gioco con il gruppo aperto e i suoi suoni. I clic lo attrav
 
 - cosa mostrare: solo il gruppo, anche i suoni, anche i loro tasti;
 - verticale o orizzontale;
-- grandezza, sfondo e posizione. Intanto lo vedi sullo schermo, e puoi trascinarlo.
+- grandezza, sfondo e posizione. Intanto lo vedi sullo schermo, e puoi trascinarlo. Vicino al bordo si attacca da solo, e a destra si specchia.
+
+Se i suoni hanno tutti lo stesso inizio, come `V+1` e `V+2`, `V+` è scritto una volta sola in cima e accanto ai suoni resta il numero.
 
 È una finestra normale: non entra nel gioco e non ne legge la memoria. Per vederla, il gioco deve essere a schermo intero **in finestra** (Windowed Fullscreen). Resta sullo schermo principale. Se con l'overlay aperto il gioco ti sembra meno fluido, nascondilo con `F8`.
 

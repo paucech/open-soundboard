@@ -3,14 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Overlay di Open Soundboard" SizeToContent="WidthAndHeight" ResizeMode="NoResize" WindowStyle="None"
         AllowsTransparency="True" Background="Transparent" Topmost="True" ShowInTaskbar="False" ShowActivated="False" Focusable="False"
-        Foreground="{StaticResource Text}" FontFamily="{StaticResource Face}" FontSize="15">
-    <Border x:Name="Plate" CornerRadius="14" Padding="14,10,14,12" Margin="12">
+        Foreground="{StaticResource Text}" FontFamily="{StaticResource Face}" FontSize="15" UseLayoutRounding="True">
+    <Border x:Name="Plate">
         <Border.LayoutTransform><ScaleTransform x:Name="Zoom" /></Border.LayoutTransform>
-        <DockPanel>
-            <!-- Con lo sfondo tolto, le scritte si devono leggere anche su un muro chiaro. -->
-            <DockPanel.Effect><DropShadowEffect ShadowDepth="0" BlurRadius="5" Opacity="0.9" /></DockPanel.Effect>
-            <TextBlock x:Name="GroupText" FontFamily="{StaticResource Loud}" FontSize="22" Foreground="{StaticResource Alert}" VerticalAlignment="Center" />
-            <WrapPanel x:Name="SoundsPanel" />
-        </DockPanel>
     </Border>
 </Window>

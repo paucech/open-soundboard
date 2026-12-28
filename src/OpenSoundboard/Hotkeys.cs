@@ -35,13 +35,22 @@ public readonly record struct Hotkey(ModifierKeys Modifiers, Key Key, Key Held =
     public bool Matches(ModifierKeys pressed) => pressed == Modifiers || NeedsListening
         && (pressed & Modifiers) == Modifiers && (pressed & ~Modifiers & ~(ModifierKeys.Shift | ModifierKeys.Control)) == 0;
 
-    public override string ToString() =>
+    public override string ToString() => Prefix + Name(Key);
+
+    /// Quello che si tiene premuto, "V+" o "Alt+".
+    [JsonIgnore] public string Prefix =>
         (Modifiers.HasFlag(ModifierKeys.Control) ? "Ctrl+" : "") +
         (Modifiers.HasFlag(ModifierKeys.Alt) ? "Alt+" : "") +
         (Modifiers.HasFlag(ModifierKeys.Shift) ? "Shift+" : "") +
         (Modifiers.HasFlag(ModifierKeys.Windows) ? "Win+" : "") +
-        (Held == Key.None ? "" : Name(Held) + "+") +
-        Name(Key);
+        (Held == Key.None ? "" : Name(Held) + "+");
+
+    /// Il prefisso più usato, da scrivere una volta sola. Vuoto se qualcuno non ne ha: "F9" sotto "V+" sembrerebbe "V+F9".
+    public static string SharedPrefix(IEnumerable<Hotkey> keys)
+    {
+        var prefixes = keys.Select(key => key.Prefix).ToList();
+        return prefixes.Contains("") ? "" : prefixes.GroupBy(prefix => prefix).MaxBy(same => same.Count())?.Key ?? "";
+    }
 
     static string Name(Key key)
     {
